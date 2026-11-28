@@ -54,11 +54,17 @@
                                                 // (les numéros sont stockés avec des espaces : "+212 6 ...").
                                                 $enchPhone = preg_replace('/\s+/', '', (string) ($encheres->phone ?? ''));
                                             @endphp
+                                            @php
+                                                $nadoPhone = '07 70 08 00 09';
+                                                $nadoPhoneNorm = preg_replace('/\s+/', '', $nadoPhone);
+                                                $isNadoSelected = $enchPhone === '' || $enchPhone === $nadoPhoneNorm;
+                                            @endphp
                                             <select id="client-select" class="form-select round">
+                                                <option value="{{ $nadoPhone }}" @selected($isNadoSelected)>NADO.ma — {{ $nadoPhone }}</option>
                                                 <option value="">— Sélectionner un client —</option>
                                                 @foreach(($clients ?? []) as $c)
                                                     <option value="{{ $c->phone }}"
-                                                        @selected($enchPhone !== '' && preg_replace('/\s+/', '', (string) $c->phone) === $enchPhone)>
+                                                        @selected($enchPhone !== '' && $enchPhone !== $nadoPhoneNorm && preg_replace('/\s+/', '', (string) $c->phone) === $enchPhone)>
                                                         {{ $c->name }}@if($c->phone) — {{ $c->phone }}@endif
                                                     </option>
                                                 @endforeach
@@ -74,6 +80,12 @@
                                             var phone = document.getElementById('phone');
                                             if (phone && this.value) { phone.value = this.value; }
                                         });
+                                        // Au chargement : si le téléphone est vide, pré-remplir avec NADO.ma.
+                                        (function () {
+                                            var sel = document.getElementById('client-select');
+                                            var phone = document.getElementById('phone');
+                                            if (sel && phone && !phone.value && sel.value) { phone.value = sel.value; }
+                                        })();
                                     </script>
                                     <div class="col-12 col-md-6 my-2">
                                         @include('admin.partials.input', ["class" => 'col', "label" => "Prix" , "type" => "text",  "value" => $encheres->prix, "name" => 'prix', ])
