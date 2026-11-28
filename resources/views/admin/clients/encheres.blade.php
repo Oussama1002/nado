@@ -27,6 +27,21 @@
             </tr>
         </thead>
         <tbody>
+            <tr style="background:#fff7ed;">
+                <td><span class="badge" style="background:#0f172a;color:#fff;">NADO</span></td>
+                <td><strong>NADO.ma</strong></td>
+                <td>NADO</td>
+                <td>contact@nado.ma</td>
+                <td>07 70 08 00 09</td>
+                <td><span class="badge" style="background:#F37021;color:#fff;">Vendeur</span></td>
+                <td><span class="badge" style="background:#16a34a;color:#fff;">Validé</span></td>
+                <td class="text-center">
+                    <span class="badge bg-primary">∞</span>
+                    <div class="mt-1"><small class="text-muted">Illimité</small></div>
+                </td>
+                <td>—</td>
+                <td><span class="text-muted small">Compte officiel</span></td>
+            </tr>
             @forelse ($clients as $client)
                 <tr>
                     <td>{{ $client->id }}</td>
