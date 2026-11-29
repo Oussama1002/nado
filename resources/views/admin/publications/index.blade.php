@@ -30,9 +30,6 @@
     <h1>Publications</h1>
     @if(admin_can('publicite','add'))<a href="{{ route('admin.publications.create') }}" class="btn btn-primary mb-3">Nouvelle publication</a>@endif
 
-    @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     <ul id="publication-list" class="list-group">
         @foreach($publications as $pub)

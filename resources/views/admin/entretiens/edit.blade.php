@@ -4,11 +4,6 @@
 <div class="container mx-auto max-w-4xl p-6 bg-white rounded-lg shadow-lg">
     <h1 class="text-3xl font-extrabold mb-8 text-gray-800">Modifier l'Entretien</h1>
 
-    @if(session('success'))
-        <div class="bg-green-100 text-green-900 p-4 mb-8 rounded border border-green-300 shadow-sm">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <form action="{{ route('admin.entretiens.update', $entretien->id) }}" method="POST" class="space-y-8" novalidate>
         @csrf

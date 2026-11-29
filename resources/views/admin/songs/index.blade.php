@@ -9,9 +9,6 @@
     <h3>Nado Radio</h3>
 </div>
 <div class="page-content">
-    @if(session('success'))
-        <div class="alert alert-success mx-1">{{ session('success') }}</div>
-    @endif
 
     {{-- ══════════ Réglages Nado Radio (gérés ici, plus dans Configuration) ══════════ --}}
     <section class="row">

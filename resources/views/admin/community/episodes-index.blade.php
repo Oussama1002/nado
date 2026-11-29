@@ -7,7 +7,6 @@
         @if(admin_can('contenu','add'))<a href="{{ route('admin.community.episodes.create') }}" class="btn btn-primary">Nouvel épisode</a>@endif
     </div>
     <div class="page-content">
-        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
         <div class="card"><div class="card-body"><div class="table-responsive">
             <table class="table table-striped">
                 <thead><tr><th>#</th><th>Titre</th><th>Durée</th><th>Publié</th><th>Actif</th><th></th></tr></thead>

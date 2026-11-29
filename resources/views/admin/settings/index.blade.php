@@ -6,9 +6,6 @@
     <p class="text-muted">Tous les prix, taux, durées et modules sont pilotés ici — aucune valeur n'est en dur dans le code.</p>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-@endif
 
 <div class="page-content">
     <div class="row">

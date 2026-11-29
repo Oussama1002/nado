@@ -7,9 +7,6 @@
         <span class="text-muted">{{ $checks->total() }} vérification(s)</span>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     <div class="btn-group mb-3" role="group">
         @php $tabs = ['pending' => 'En attente', 'confirmed' => 'Confirmées', 'rejected' => 'Rejetées', 'all' => 'Toutes']; @endphp

@@ -4,9 +4,6 @@
 <div class="container">
     <h1 class="mb-4">Clients à Approuver</h1>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     @if ($unapprovedClients->isEmpty())
         <p>Aucun client en attente de validation.</p>
