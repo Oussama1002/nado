@@ -24,6 +24,7 @@
             </tr>
         </thead>
         <tbody>
+            @if(($role ?? null) !== 'acheteur')
             <tr style="background:#fff7ed;">
                 <td><span class="badge" style="background:#0f172a;color:#fff;">NADO</span></td>
                 <td><strong>NADO.ma</strong></td>
@@ -39,6 +40,7 @@
                 <td>—</td>
                 <td><span class="text-muted small">Compte officiel</span></td>
             </tr>
+            @endif
             @forelse ($clients as $client)
                 <tr>
                     <td>{{ $client->id }}</td>
