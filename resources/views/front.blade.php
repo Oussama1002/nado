@@ -1217,6 +1217,12 @@
             line-height: 1;
         }
 
+        html[dir="rtl"] .listing-price-text,
+        html[dir="rtl"] .bid-amount {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
         /* Details Section */
         .listing-content {
             padding: 2rem;
@@ -4945,7 +4951,7 @@
                             </div>
                             <div class="current-bid">
                                 <span class="bid-label">{{ __('messages.extra.start_price') }}</span>
-                                <span class="bid-amount">{{ number_format($mainEnchere->prix, 0, ',', ' ') }} MAD</span>
+                                <span class="bid-amount" dir="ltr">{{ number_format($mainEnchere->prix, 0, ',', ' ') }} MAD</span>
                                 <span class="btn-bid">Placer une enchère
                                     <i data-lucide="gavel" style="width: 16px; height: 16px; margin-left: 0.5rem;"></i>
                                 </span>
@@ -4970,7 +4976,7 @@
                                     {{ $encBrand }} {{ $encModel }}</h4>
                                 <div class="flex flex-col">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--slate-400); text-transform: uppercase;">Prix de départ</span>
-                                    <span style="font-size: 1.125rem; font-weight: 900; color: var(--primary);">{{ number_format($enc->prix, 0, ',', ' ') }} MAD</span>
+                                    <span dir="ltr" style="font-size: 1.125rem; font-weight: 900; color: var(--primary);">{{ number_format($enc->prix, 0, ',', ' ') }} MAD</span>
                                 </div>
                             </div>
                         </a>
