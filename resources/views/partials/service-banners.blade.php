@@ -19,6 +19,9 @@
 --}}
 
 @php
+    // Chaque service a son propre thème (dégradé, glow, accent du badge) —
+    // la carte reste la même, seules les couleurs changent. Le CTA jaune
+    // reste constant pour la cohérence de marque.
     $__srvMap = [
         'demandes' => [
             'placement' => 'front-demandes-banner',
@@ -28,6 +31,7 @@
             'cta'       => __('messages.home.services_demandes_cta'),
             'badge'     => __('messages.home.services_demandes_title'),
             'url'       => route('demandes.create'),
+            'theme'     => 'purple',
         ],
         'estim' => [
             'placement' => 'front-estim-banner',
@@ -37,6 +41,7 @@
             'cta'       => __('messages.home.services_estim_cta'),
             'badge'     => __('messages.home.services_estim_title'),
             'url'       => route('estimate.page'),
+            'theme'     => 'teal',
         ],
         'finance' => [
             'placement' => 'front-finance-banner',
@@ -46,6 +51,7 @@
             'cta'       => __('messages.home.services_finance_cta'),
             'badge'     => __('messages.home.services_finance_title'),
             'url'       => url('/financement'),
+            'theme'     => 'blue',
         ],
         'legal' => [
             'placement' => 'front-legal-banner',
@@ -55,6 +61,7 @@
             'cta'       => __('messages.home.services_legal_cta'),
             'badge'     => __('messages.home.services_legal_title'),
             'url'       => url('/verification-legale'),
+            'theme'     => 'green',
         ],
         'ae' => [
             'placement' => 'front-ae-banner',
@@ -64,6 +71,7 @@
             'cta'       => __('messages.home.services_ae_cta'),
             'badge'     => __('messages.home.services_ae_title'),
             'url'       => route('nadoautoenchere.prelogin'),
+            'theme'     => 'orange',
         ],
     ];
 
@@ -101,7 +109,7 @@
 @endphp
 
 @if($__srvActive)
-    <a href="{{ $__srvCfg['url'] }}" class="svc-promo-link">
+    <a href="{{ $__srvCfg['url'] }}" class="svc-promo-link svc-promo-theme-{{ $__srvCfg['theme'] ?? 'blue' }}">
         <div class="svc-promo-card">
             <div class="svc-promo-glow" aria-hidden="true"></div>
             <div class="svc-promo-shimmer" aria-hidden="true"></div>
@@ -127,16 +135,22 @@
     @once
         <style>
             .svc-promo-link { display: block; text-decoration: none; color: inherit; margin: 16px 0; }
+            /* Per-service palette — the card reads these CSS variables. */
+            .svc-promo-theme-blue   { --svc-grad: linear-gradient(135deg, #0f172a 0%, #1459DD 55%, #2563eb 100%); --svc-shadow: rgba(20,89,221,.45);  --svc-glow: rgba(253,216,23,.35); }
+            .svc-promo-theme-green  { --svc-grad: linear-gradient(135deg, #052e16 0%, #047857 55%, #10b981 100%); --svc-shadow: rgba(16,185,129,.45); --svc-glow: rgba(167,243,208,.45); }
+            .svc-promo-theme-orange { --svc-grad: linear-gradient(135deg, #000000 0%, #111111 40%, #ea580c 100%); --svc-shadow: rgba(234,88,12,.55);  --svc-glow: rgba(253,186,116,.45); }
+            .svc-promo-theme-purple { --svc-grad: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #a855f7 100%); --svc-shadow: rgba(139,92,246,.45); --svc-glow: rgba(233,213,255,.40); }
+            .svc-promo-theme-teal   { --svc-grad: linear-gradient(135deg, #042f2e 0%, #0f766e 55%, #14b8a6 100%); --svc-shadow: rgba(20,184,166,.45); --svc-glow: rgba(153,246,228,.45); }
             .svc-promo-card {
                 position: relative;
                 display: flex;
                 align-items: center;
                 gap: 24px;
                 padding: 22px 28px;
-                background: linear-gradient(135deg, #0f172a 0%, #1459DD 55%, #2563eb 100%);
+                background: var(--svc-grad, linear-gradient(135deg, #0f172a 0%, #1459DD 55%, #2563eb 100%));
                 border-radius: 18px;
                 overflow: hidden;
-                box-shadow: 0 16px 36px -14px rgba(20,89,221,.45);
+                box-shadow: 0 16px 36px -14px var(--svc-shadow, rgba(20,89,221,.45));
                 font-family: 'Inter', sans-serif;
                 /* Zoom IN/OUT permanent — déclaration unique, !important pour
                    échapper à toute surcharge locale. Non gated par
@@ -150,7 +164,7 @@
                 right: -60px;
                 width: 240px;
                 height: 240px;
-                background: radial-gradient(circle, rgba(253,216,23,.35) 0%, transparent 70%);
+                background: radial-gradient(circle, var(--svc-glow, rgba(253,216,23,.35)) 0%, transparent 70%);
                 pointer-events: none;
                 animation: svcGlow 3.5s ease-in-out infinite;
             }
