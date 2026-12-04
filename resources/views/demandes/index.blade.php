@@ -101,9 +101,8 @@
     @if($demandes->count())
         <div class="dmd-grid">
             @foreach($demandes as $d)
-                @if ($loop->index === 4)
-                    {{-- Slider services NADO — inséré au milieu de la liste
-                         des demandes (après la 4ᵉ carte). --}}
+                @if ($loop->index > 0 && $loop->index % 3 === 0)
+                    {{-- Slider services NADO — inséré toutes les 3 demandes. --}}
                     <div style="grid-column: 1 / -1;">
                         @include('partials.banners-slider')
                     </div>
