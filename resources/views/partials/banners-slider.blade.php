@@ -320,9 +320,20 @@
     @keyframes bslArrowRtl { 0%,100% { transform:scaleX(-1) translateX(0); } 50% { transform:scaleX(-1) translateX(4px); } }
 
     @media (max-width: 720px) {
-        .bsl-card { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; padding: 20px; }
-        .bsl-title { font-size: 1.2rem; }
-        .bsl-cta { width: 100%; justify-content: center; }
+        .bsl-section { padding: 12px 0; }
+        .bsl-wrap { padding: 0 8px; }
+        .bsl-card {
+            flex-direction: column; align-items: stretch; text-align: center;
+            gap: 14px; padding: 18px;
+            /* Kill the scale-zoom on mobile — scale(1.06) was bleeding
+               a few pixels past the .bsl-viewport on narrow screens
+               and showing the neighbor slide's colour on the edge. */
+            animation: none !important;
+        }
+        .bsl-title { font-size: 1.15rem; }
+        .bsl-desc  { font-size: .88rem; }
+        .bsl-cta { width: 100%; justify-content: center; padding: 11px 18px; font-size: .9rem; }
+        .bsl-dots { margin-top: 10px; }
     }
 </style>
 
