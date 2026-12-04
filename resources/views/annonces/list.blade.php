@@ -1301,18 +1301,16 @@
                         --}}
                         @if (($index + 1) % 4 === 0)
                             {{--
-                                Chaque occurrence utilise un `offset` séquentiel
-                                (0, 1, 2, …) : ainsi deux bannières visibles dans
-                                la même page affichent systématiquement des
-                                services différents, et la rotation quotidienne
-                                du jeu de 5 est préservée.
+                                Slider "services" multi-couleurs (démandes, estim,
+                                finance, legal, auto-enchère). Remplace l'ancienne
+                                bannière estimation isolée : une seule insertion
+                                suffit, le slider cycle lui-même entre les 5.
                             --}}
-                            <div style="grid-column: 1 / -1;">
-                                @include('partials.service-banners', [
-                                    'service' => 'auto',
-                                    'offset'  => intval(($index + 1) / 4) - 1,
-                                ])
-                            </div>
+                            @if ($index + 1 === 4)
+                                <div style="grid-column: 1 / -1;">
+                                    @include('partials.banners-slider')
+                                </div>
+                            @endif
                         @endif
 
                         {{-- Publication banners --}}

@@ -101,6 +101,13 @@
     @if($demandes->count())
         <div class="dmd-grid">
             @foreach($demandes as $d)
+                @if ($loop->index === 4)
+                    {{-- Slider services NADO — inséré au milieu de la liste
+                         des demandes (après la 4ᵉ carte). --}}
+                    <div style="grid-column: 1 / -1;">
+                        @include('partials.banners-slider')
+                    </div>
+                @endif
                 @php
                     $initials = mb_strtoupper(mb_substr(trim($d->nom), 0, 1));
                     $digits = preg_replace('/\D+/', '', (string) $d->telephone);
