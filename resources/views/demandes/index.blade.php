@@ -7,11 +7,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-    .dmd-wrap { max-width:1180px; margin:40px auto 60px; padding:0 20px; font-family:'Inter',sans-serif; color:#0f172a; }
+    .dmd-wrap { max-width:1180px; margin:40px auto 60px; padding:0 20px; font-family:'Inter',sans-serif; color:#0f172a; box-sizing:border-box; width:100%; }
+    .dmd-wrap *, .dmd-wrap *::before, .dmd-wrap *::after { box-sizing:border-box; }
     .dmd-hero { display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; margin-bottom:28px; }
     .dmd-hero h1 { font-size:30px; font-weight:800; margin:0; letter-spacing:-0.02em; }
     .dmd-hero p  { margin:6px 0 0; color:#64748b; font-size:15px; }
-    .dmd-cta { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; background:#1459DD; color:#fff; border-radius:12px; text-decoration:none; font-weight:700; font-size:14px; box-shadow:0 6px 18px rgba(20,89,221,.25); transition:transform .15s, box-shadow .15s; }
+    .dmd-cta { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; background:#1459DD; color:#fff; border-radius:12px; text-decoration:none; font-weight:700; font-size:14px; box-shadow:0 6px 18px rgba(20,89,221,.25); transition:transform .15s, box-shadow .15s; white-space:nowrap; }
     .dmd-cta:hover { transform:translateY(-1px); box-shadow:0 10px 24px rgba(20,89,221,.35); color:#fff; text-decoration:none; }
 
     .dmd-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; background:#f8fafc; border:1px solid #e2e8f0; padding:14px; border-radius:14px; margin-bottom:24px; }
@@ -62,9 +63,40 @@
 
     .dmd-pagination { margin-top:24px; display:flex; justify-content:center; }
 
-    @media (max-width:640px) {
-        .dmd-hero h1 { font-size:24px; }
-        .dmd-grid { grid-template-columns:1fr; }
+    /* ===== Responsive ===== */
+    @media (max-width: 900px) {
+        .dmd-wrap { margin:24px auto 40px; padding:0 14px; }
+        .dmd-grid { grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+        .dmd-filters { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); padding:12px; gap:8px; }
+    }
+    @media (max-width: 640px) {
+        .dmd-wrap { margin:16px auto 32px; padding:0 12px; }
+        .dmd-hero { flex-direction:column; align-items:stretch; gap:14px; margin-bottom:18px; }
+        .dmd-hero h1 { font-size:22px; }
+        .dmd-hero p  { font-size:14px; }
+        .dmd-cta { width:100%; justify-content:center; padding:12px 16px; }
+        .dmd-filters { grid-template-columns:1fr 1fr; gap:8px; padding:10px; border-radius:12px; margin-bottom:16px; }
+        .dmd-filters select, .dmd-filters input { padding:9px 10px; font-size:13px; border-radius:9px; min-width:0; width:100%; }
+        .dmd-filters button { grid-column:1 / -1; padding:11px 16px; font-size:14px; }
+        .dmd-grid { grid-template-columns:1fr; gap:12px; }
+        .dmd-card { padding:16px; border-radius:14px; gap:10px; }
+        .dmd-card-head { gap:8px; }
+        .dmd-badge { font-size:10px; padding:3px 8px; }
+        .dmd-date { font-size:11px; }
+        .dmd-title { font-size:15px; gap:8px; }
+        .dmd-brand-logo, .dmd-brand-logo-ph { width:34px; height:34px; }
+        .dmd-meta span { font-size:11px; padding:3px 8px; }
+        .dmd-comment { font-size:12.5px; }
+        .dmd-contact { flex-direction:column; align-items:stretch; gap:10px; padding-top:10px; }
+        .dmd-user { gap:9px; }
+        .dmd-avatar { width:32px; height:32px; font-size:13px; }
+        .dmd-name { font-size:12.5px; }
+        .dmd-phone { font-size:11.5px; }
+        .dmd-stats { justify-content:flex-end; gap:14px; }
+    }
+    @media (max-width: 380px) {
+        .dmd-filters { grid-template-columns:1fr; }
+        .dmd-hero h1 { font-size:20px; }
     }
 </style>
 
