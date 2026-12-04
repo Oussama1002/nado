@@ -138,9 +138,9 @@
 </section>
 
 <style>
-    .bsl-section { padding: 20px 0; background: var(--white); }
-    .bsl-wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
-    .bsl-viewport { overflow: hidden; border-radius: 18px; }
+    .bsl-section { padding: 20px 0; background: var(--white); overflow: hidden; }
+    .bsl-wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; max-width: 100%; box-sizing: border-box; }
+    .bsl-viewport { overflow: hidden; border-radius: 18px; isolation: isolate; }
     .bsl-track {
         display: flex;
         width: 100%;

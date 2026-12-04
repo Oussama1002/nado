@@ -70,7 +70,7 @@
         .dmd-filters { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); padding:12px; gap:8px; }
     }
     @media (max-width: 640px) {
-        .dmd-wrap { margin:16px auto 32px; padding:0 12px; }
+        .dmd-wrap { margin:16px auto 32px; padding:0 12px; overflow-x:hidden; }
         .dmd-hero { flex-direction:column; align-items:stretch; gap:14px; margin-bottom:18px; }
         .dmd-hero h1 { font-size:22px; }
         .dmd-hero p  { font-size:14px; }
@@ -79,7 +79,7 @@
         .dmd-filters select, .dmd-filters input { padding:9px 10px; font-size:13px; border-radius:9px; min-width:0; width:100%; }
         .dmd-filters button { grid-column:1 / -1; padding:11px 16px; font-size:14px; }
         .dmd-grid { grid-template-columns:1fr; gap:12px; }
-        .dmd-card { padding:16px; border-radius:14px; gap:10px; }
+        .dmd-card { padding:16px; border-radius:14px; gap:10px; box-shadow:0 4px 14px -6px rgba(15,23,42,.08); border-color:#cbd5e1; }
         .dmd-card-head { gap:8px; }
         .dmd-badge { font-size:10px; padding:3px 8px; }
         .dmd-date { font-size:11px; }
