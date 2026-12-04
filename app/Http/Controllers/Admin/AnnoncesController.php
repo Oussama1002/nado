@@ -195,6 +195,24 @@ public function toggleHomepage(Request $request)
         }
     }
     /**
+     * AJAX: tell the admin form whether a matricule is already taken,
+     * so we can show the inline error without a full page reload+rebuild.
+     */
+    public function checkMatricule(Request $request)
+    {
+        $matricule = trim((string) $request->query('matricule', ''));
+        $ignoreId  = (int) $request->query('ignore_id', 0);
+        if ($matricule === '') {
+            return response()->json(['taken' => false]);
+        }
+        $q = Annonces::where('matricule', $matricule);
+        if ($ignoreId > 0) {
+            $q->where('id', '!=', $ignoreId);
+        }
+        return response()->json(['taken' => $q->exists()]);
+    }
+
+    /**
      * Store a newly created resource in storage.
      */
  public function store(AdsRequest $request)

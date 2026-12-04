@@ -446,6 +446,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('articles/upload-image', [\App\Http\Controllers\Admin\ArticleController::class, 'uploadImage'])
         ->name('articles.uploadImage');
     Route::resource('articles', \App\Http\Controllers\Admin\ArticleController::class)->except(['show']);
+    // AJAX uniqueness probe for the admin form — must stay above Route::resource('annonces')
+    Route::get('annonces/check-matricule', [AnnoncesController::class, 'checkMatricule'])->name('annonces.checkMatricule');
     // Archive (soft-deleted annonces) — must stay above Route::resource('annonces')
     Route::get('annonces/archive', [AnnoncesController::class, 'archive'])->name('annonces.archive');
     Route::patch('annonces/{id}/restore', [AnnoncesController::class, 'restore'])->name('annonces.restore');
