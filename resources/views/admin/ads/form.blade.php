@@ -461,7 +461,7 @@
                name="matricule" 
                class="form-control @error('matricule') is-invalid @enderror"
                placeholder="ex: 71134-H-6"
-               value="{{ old('matricule', $ads->matricule) }}" @required($req)>
+               value="{{ old('matricule', $ads->matricule) }}">
         @error('matricule')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
