@@ -29,6 +29,8 @@
             'cta'       => __('messages.home.services_demandes_cta'),
             'url'       => route('demandes.create'),
             'onclick'   => null,
+            // Palette "demandes" : violet / magenta.
+            'theme'     => 'demandes',
         ],
         'estim' => [
             'placement' => 'front-estim-banner',
@@ -38,6 +40,8 @@
             'cta'       => __('messages.home.services_estim_cta'),
             'url'       => route('estimate.page'),
             'onclick'   => null,
+            // Palette "estimation" : teal / cyan.
+            'theme'     => 'estim',
         ],
         'finance' => [
             'placement' => 'front-finance-banner',
@@ -47,6 +51,8 @@
             'cta'       => __('messages.home.services_finance_cta'),
             'url'       => url('/financement'),
             'onclick'   => null,
+            // Palette "financement" : indigo profond / royal.
+            'theme'     => 'finance',
         ],
         'legal' => [
             'placement' => 'front-legal-banner',
@@ -207,6 +213,61 @@
     }
     .bsl-link:hover .bsl-card--legal .bsl-cta { box-shadow: 0 12px 26px -6px rgba(187,247,208,.7); }
     @keyframes bslPulseLegal { 0% { box-shadow:0 0 0 0 rgba(187,247,208,.7); } 70% { box-shadow:0 0 0 10px rgba(187,247,208,0); } 100% { box-shadow:0 0 0 0 rgba(187,247,208,0); } }
+
+    /* ── Thème "Demandes" : violet / magenta. ── */
+    .bsl-card--demandes {
+        background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #c026d3 100%);
+        box-shadow: 0 16px 36px -14px rgba(192,38,211,.45);
+    }
+    .bsl-card--demandes .bsl-badge { background: rgba(233,213,255,.20); color: #f5d0fe; }
+    .bsl-card--demandes .bsl-dot {
+        background: #f5d0fe;
+        box-shadow: 0 0 0 0 rgba(245,208,254,.7);
+        animation: bslPulseDemandes 1.8s ease-in-out infinite;
+    }
+    .bsl-card--demandes .bsl-cta {
+        background: #f5d0fe; color: #4a044e;
+        box-shadow: 0 8px 20px -6px rgba(245,208,254,.55);
+    }
+    .bsl-link:hover .bsl-card--demandes .bsl-cta { box-shadow: 0 12px 26px -6px rgba(245,208,254,.7); }
+    @keyframes bslPulseDemandes { 0% { box-shadow:0 0 0 0 rgba(245,208,254,.7); } 70% { box-shadow:0 0 0 10px rgba(245,208,254,0); } 100% { box-shadow:0 0 0 0 rgba(245,208,254,0); } }
+
+    /* ── Thème "Estimation" : teal / cyan. ── */
+    .bsl-card--estim {
+        background: linear-gradient(135deg, #042f2e 0%, #0f766e 55%, #14b8a6 100%);
+        box-shadow: 0 16px 36px -14px rgba(20,184,166,.45);
+    }
+    .bsl-card--estim .bsl-badge { background: rgba(153,246,228,.20); color: #99f6e4; }
+    .bsl-card--estim .bsl-dot {
+        background: #99f6e4;
+        box-shadow: 0 0 0 0 rgba(153,246,228,.7);
+        animation: bslPulseEstim 1.8s ease-in-out infinite;
+    }
+    .bsl-card--estim .bsl-cta {
+        background: #99f6e4; color: #042f2e;
+        box-shadow: 0 8px 20px -6px rgba(153,246,228,.55);
+    }
+    .bsl-link:hover .bsl-card--estim .bsl-cta { box-shadow: 0 12px 26px -6px rgba(153,246,228,.7); }
+    @keyframes bslPulseEstim { 0% { box-shadow:0 0 0 0 rgba(153,246,228,.7); } 70% { box-shadow:0 0 0 10px rgba(153,246,228,0); } 100% { box-shadow:0 0 0 0 rgba(153,246,228,0); } }
+
+    /* ── Thème "Financement" : indigo profond / royal. ── */
+    .bsl-card--finance {
+        background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #ef4444 100%);
+        box-shadow: 0 16px 36px -14px rgba(239,68,68,.45);
+    }
+    .bsl-card--finance .bsl-badge { background: rgba(254,202,202,.20); color: #fecaca; }
+    .bsl-card--finance .bsl-dot {
+        background: #fecaca;
+        box-shadow: 0 0 0 0 rgba(254,202,202,.7);
+        animation: bslPulseFinance 1.8s ease-in-out infinite;
+    }
+    .bsl-card--finance .bsl-cta {
+        background: #fecaca; color: #450a0a;
+        box-shadow: 0 8px 20px -6px rgba(254,202,202,.55);
+    }
+    .bsl-link:hover .bsl-card--finance .bsl-cta { box-shadow: 0 12px 26px -6px rgba(254,202,202,.7); }
+    @keyframes bslPulseFinance { 0% { box-shadow:0 0 0 0 rgba(254,202,202,.7); } 70% { box-shadow:0 0 0 10px rgba(254,202,202,0); } 100% { box-shadow:0 0 0 0 rgba(254,202,202,0); } }
+
 .bsl-content { flex: 1; min-width: 0; color: #fff; position: relative; z-index: 1; }
     .bsl-badge {
         display: inline-flex; align-items: center; gap: 6px;
