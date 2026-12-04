@@ -63,7 +63,7 @@ return [
         'services_estim_desc'      => 'السعر الحقيقي في دقيقتين.',
         'services_estim_cta'       => 'تقدير',
         'services_finance_title'   => 'التمويل',
-        'services_finance_desc'    => 'حاسبة قرض السيارة.',
+        'services_finance_desc'    => 'محاكاة قرض سيارتك في دقائق.',
         'services_finance_cta'     => 'محاكاة',
         'services_legal_title'     => 'التحقق القانوني',
         'services_legal_desc'      => 'لا توجد معارضة NARSA؟',
