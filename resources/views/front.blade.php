@@ -6602,6 +6602,49 @@
     </script>
     @endif
 @endif
+{{-- Services popup — s'affiche 20s après chargement, une fois par session. --}}
+<div id="svcPopupOverlay" aria-hidden="true" style="position:fixed; inset:0; background:rgba(15,23,42,.72); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .25s ease;">
+    <div role="dialog" aria-modal="true" aria-label="Services NADO"
+         style="position:relative; width:100%; max-width:720px; background:#fff; border-radius:20px; padding:36px 20px 20px; box-shadow:0 30px 60px -20px rgba(0,0,0,.5); transform:scale(.94); transition:transform .25s ease;">
+        <button type="button" id="svcPopupClose" aria-label="Fermer"
+                style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:50%; border:0; background:#f1f5f9; color:#0f172a; font-size:20px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+        @include('partials.banners-slider')
+    </div>
+</div>
+<script>
+(function () {
+    var SEEN_KEY = 'nado_svc_popup_seen';
+    try { if (sessionStorage.getItem(SEEN_KEY)) return; } catch (_) {}
+
+    var overlay = document.getElementById('svcPopupOverlay');
+    if (!overlay) return;
+    var dialog  = overlay.querySelector('[role="dialog"]');
+
+    function open() {
+        overlay.style.display = 'flex';
+        // Force reflow then animate in.
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        if (dialog) dialog.style.transform = 'scale(1)';
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function close() {
+        overlay.style.opacity = '0';
+        if (dialog) dialog.style.transform = 'scale(.94)';
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        try { sessionStorage.setItem(SEEN_KEY, '1'); } catch (_) {}
+        setTimeout(function () { overlay.style.display = 'none'; }, 260);
+    }
+
+    setTimeout(open, 20000);
+
+    document.getElementById('svcPopupClose').addEventListener('click', close);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.getAttribute('aria-hidden') === 'false') close(); });
+})();
+</script>
 {{-- Nado Radio mini-player is injected site-wide by InjectRadioMiniPlayer middleware --}}
 </body>
 
