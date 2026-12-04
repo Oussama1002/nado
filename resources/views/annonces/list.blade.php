@@ -1307,7 +1307,7 @@
                                 suffit, le slider cycle lui-même entre les 5.
                             --}}
                             @if ($index + 1 === 4)
-                                <div style="grid-column: 1 / -1;">
+                                <div style="grid-column: 1 / -1; min-width: 0; overflow: hidden;">
                                     @include('partials.banners-slider')
                                 </div>
                             @endif

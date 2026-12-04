@@ -134,8 +134,11 @@
         <div class="dmd-grid">
             @foreach($demandes as $d)
                 @if ($loop->index > 0 && $loop->index % 3 === 0)
-                    {{-- Slider services NADO — inséré toutes les 3 demandes. --}}
-                    <div style="grid-column: 1 / -1;">
+                    {{-- Slider services NADO — inséré toutes les 3 demandes.
+                         `min-width:0` empêche la grid cell de gonfler à cause
+                         du flex-track à slides 100% ; `overflow:hidden` plaque
+                         le découpage ici, pas uniquement dans .bsl-viewport. --}}
+                    <div style="grid-column: 1 / -1; min-width: 0; overflow: hidden;">
                         @include('partials.banners-slider')
                     </div>
                 @endif
