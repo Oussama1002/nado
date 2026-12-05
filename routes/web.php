@@ -750,6 +750,7 @@ Route::prefix('guides')->name('guides.')->group(function () {
 
 // Sitemap (annonces + articles + guides)
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemap-argus.xml', [\App\Http\Controllers\SitemapController::class, 'argus'])->name('sitemap.argus');
 
 // Admin modération community
 Route::prefix('admin/community')->name('admin.community.')

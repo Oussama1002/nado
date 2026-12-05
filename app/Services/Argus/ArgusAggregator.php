@@ -161,6 +161,193 @@ class ArgusAggregator
     }
 
     /**
+     * 12-month price trend for a (brand, model).
+     * Monthly median of listings whose created_at falls in that month.
+     * Returns empty array when there's not enough signal.
+     *
+     * @return array<int, array{month:string, median:?float, count:int}>
+     */
+    public function trend12m(int $brandId, int $modelId): array
+    {
+        $ttl = ((int) settings('argus.cache_ttl_minutes', 60)) * 60;
+
+        return Cache::remember(
+            self::CACHE_PREFIX . "trend:{$brandId}:{$modelId}",
+            $ttl,
+            function () use ($brandId, $modelId) {
+                $brand = Brand::find($brandId);
+                $model = Modele::find($modelId);
+                if (! $brand || ! $model) {
+                    return [];
+                }
+
+                $from = now()->startOfMonth()->subMonths(11);
+
+                $rows = $this->listingsQuery($brand, $model)
+                    ->where('created_at', '>=', $from)
+                    ->get(['prix', 'created_at']);
+
+                $buckets = [];
+                foreach ($rows as $r) {
+                    $key = $r->created_at->format('Y-m');
+                    $buckets[$key][] = (float) $r->prix;
+                }
+
+                $out = [];
+                for ($i = 0; $i < 12; $i++) {
+                    $m = $from->copy()->addMonths($i);
+                    $key = $m->format('Y-m');
+                    $prices = $buckets[$key] ?? [];
+                    $out[] = [
+                        'month'  => $key,
+                        'label'  => $m->isoFormat('MMM YY'),
+                        'median' => $this->median($prices),
+                        'count'  => count($prices),
+                    ];
+                }
+                return $out;
+            },
+        );
+    }
+
+    /**
+     * Price breakdown by city compared to the national median.
+     * Returns rows for cities with enough listings only.
+     *
+     * @return array<int, array{city:string, count:int, median:?float, delta_pct:?float}>
+     */
+    public function cityBreakdown(int $brandId, int $modelId): array
+    {
+        $ttl = ((int) settings('argus.cache_ttl_minutes', 60)) * 60;
+
+        return Cache::remember(
+            self::CACHE_PREFIX . "city:{$brandId}:{$modelId}",
+            $ttl,
+            function () use ($brandId, $modelId) {
+                $brand = Brand::find($brandId);
+                $model = Modele::find($modelId);
+                if (! $brand || ! $model) {
+                    return [];
+                }
+
+                $rows = $this->listingsQuery($brand, $model)
+                    ->whereNotNull('city')
+                    ->where('city', '!=', '')
+                    ->get(['prix', 'city']);
+
+                $nationalMedian = $this->median(
+                    $rows->pluck('prix')->filter()->map(fn ($v) => (float) $v)->all()
+                );
+                if (! $nationalMedian) {
+                    return [];
+                }
+
+                $buckets = [];
+                foreach ($rows as $r) {
+                    $buckets[$r->city][] = (float) $r->prix;
+                }
+
+                $out = [];
+                foreach ($buckets as $city => $prices) {
+                    if (count($prices) < 3) {
+                        continue;
+                    }
+                    $med = $this->median($prices);
+                    $out[] = [
+                        'city'      => $city,
+                        'count'     => count($prices),
+                        'median'    => $med,
+                        'delta_pct' => $med
+                            ? round((($med - $nationalMedian) / $nationalMedian) * 100, 1)
+                            : null,
+                    ];
+                }
+                usort($out, fn ($a, $b) => $b['count'] <=> $a['count']);
+                return array_slice($out, 0, 10);
+            },
+        );
+    }
+
+    /**
+     * Rough options-impact: median price of listings WITH a given option
+     * vs median of listings WITHOUT it (same brand+model). Returns only
+     * options with enough both-sides signal to be meaningful.
+     *
+     * Options are a curated shortlist that matches real columns on the
+     * `annonces` table.
+     *
+     * @return array<int, array{key:string, label:string, pct:?float, with_count:int, without_count:int}>
+     */
+    public function optionsImpact(int $brandId, int $modelId): array
+    {
+        $ttl = ((int) settings('argus.cache_ttl_minutes', 60)) * 60;
+
+        return Cache::remember(
+            self::CACHE_PREFIX . "options:{$brandId}:{$modelId}",
+            $ttl,
+            function () use ($brandId, $modelId) {
+                $brand = Brand::find($brandId);
+                $model = Modele::find($modelId);
+                if (! $brand || ! $model) {
+                    return [];
+                }
+
+                $options = [
+                    'toit_panoramique'             => 'Toit panoramique',
+                    'apple_carplay_android_auto'   => 'CarPlay / Android Auto',
+                    'phares_full_led'              => 'Phares Full LED',
+                    'regulateur_vitesse'           => 'Régulateur de vitesse',
+                    'sieges_electriques'           => 'Sièges électriques',
+                ];
+
+                $rows = $this->listingsQuery($brand, $model)
+                    ->get(array_merge(['prix'], array_keys($options)));
+
+                $out = [];
+                foreach ($options as $key => $label) {
+                    $with = $rows->filter(fn ($r) => (int) ($r->{$key} ?? 0) === 1)
+                                 ->pluck('prix')->filter()->map(fn ($v) => (float) $v)->all();
+                    $without = $rows->filter(fn ($r) => (int) ($r->{$key} ?? 0) === 0)
+                                    ->pluck('prix')->filter()->map(fn ($v) => (float) $v)->all();
+                    if (count($with) < 3 || count($without) < 3) {
+                        continue;
+                    }
+                    $medWith    = $this->median($with);
+                    $medWithout = $this->median($without);
+                    if (! $medWith || ! $medWithout) {
+                        continue;
+                    }
+                    $out[] = [
+                        'key'           => $key,
+                        'label'         => $label,
+                        'pct'           => round((($medWith - $medWithout) / $medWithout) * 100, 1),
+                        'with_count'    => count($with),
+                        'without_count' => count($without),
+                    ];
+                }
+                usort($out, fn ($a, $b) => abs($b['pct']) <=> abs($a['pct']));
+                return $out;
+            },
+        );
+    }
+
+    /** Models similar to this one (same brand first, then same tier others). */
+    public function similarModels(int $brandId, int $modelId, int $limit = 6): array
+    {
+        $ttl = ((int) settings('argus.cache_ttl_minutes', 60)) * 60;
+
+        return Cache::remember(
+            self::CACHE_PREFIX . "similar:{$brandId}:{$modelId}",
+            $ttl,
+            function () use ($brandId, $modelId, $limit) {
+                $sameBrand = $this->modelsOfBrand($brandId);
+                $sameBrand = array_values(array_filter($sameBrand, fn ($m) => ($m['model']['id'] ?? 0) !== $modelId));
+                return array_slice($sameBrand, 0, $limit);
+            },
+        );
+    }
+
+    /**
      * Quick estimate (sync, pure, sub-100 ms). Returns the ± band and
      * best-guess median for a (brand, model, year, km) tuple.
      *
@@ -279,6 +466,10 @@ class ArgusAggregator
                 'updated_at'     => now()->toIso8601String(),
             ],
             'by_year'        => $byYear,
+            'trend_12m'      => $this->trend12m($brand->id, $model->id),
+            'by_ville'       => $this->cityBreakdown($brand->id, $model->id),
+            'options_impact' => $this->optionsImpact($brand->id, $model->id),
+            'similar_models' => $this->similarModels($brand->id, $model->id),
             'live_listings'  => $liveListings,
             'confidence'     => $this->confidence($listings->count()),
             'is_thin_data'   => $listings->count() < (int) settings('argus.min_listings_to_publish', 10),

@@ -2,6 +2,21 @@
 
 @section('title', 'Prix ' . $brand['name'] . ' ' . $model['name'] . ' d\'occasion au Maroc — Argus Nado')
 
+@section('link')
+    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="alternate" hreflang="fr" href="{{ url()->current() }}?lang=fr">
+    <link rel="alternate" hreflang="ar" href="{{ url()->current() }}?lang=ar">
+    <link rel="alternate" hreflang="x-default" href="{{ url()->current() }}">
+    @if($is_thin_data ?? false)
+        <meta name="robots" content="noindex,follow">
+    @endif
+    <meta name="description" content="Prix médian d'une {{ $brand['name'] }} {{ $model['name'] }} d'occasion au Maroc — {{ ($headline['median'] ?? 0) ? number_format($headline['median'], 0, ',', ' ') . ' MAD' : 'données en cours de constitution' }}, fourchette et comparables basés sur les annonces NADO actives.">
+    <meta property="og:title" content="Prix {{ $brand['name'] }} {{ $model['name'] }} d'occasion au Maroc — Argus Nado">
+    <meta property="og:description" content="Médiane, fourchette et comparables basés sur les annonces NADO actives.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+@endsection
+
 @section('content')
 <style>
     .arg-wrap { max-width:1180px; margin:40px auto 60px; padding:0 20px; font-family:'Inter',sans-serif; color:#0f172a; box-sizing:border-box; }
@@ -84,6 +99,7 @@
         </div>
     </section>
 
+    @include('argus._partials.trend_chart')
     @include('argus._partials.quick_estimator')
 
     @if(count($by_year))
@@ -122,6 +138,10 @@
     </section>
     @endif
 
+    @include('argus._partials.ville_breakdown')
+    @include('argus._partials.options_impact')
+    @include('argus._partials.similar_models')
+
     @if(count($live_listings))
     <section class="arg-section">
         <h2>Annonces actives</h2>
@@ -153,5 +173,8 @@
         </div>
     </section>
     @endif
+
+    @include('argus._partials.faq')
+    @include('argus._partials.jsonld_product')
 </div>
 @endsection

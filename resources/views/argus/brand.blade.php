@@ -2,6 +2,13 @@
 
 @section('title', 'Prix ' . $brand['name'] . ' d\'occasion au Maroc — Argus Nado')
 
+@section('link')
+    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="alternate" hreflang="fr" href="{{ url()->current() }}?lang=fr">
+    <link rel="alternate" hreflang="ar" href="{{ url()->current() }}?lang=ar">
+    <meta name="description" content="Prix des différents modèles {{ $brand['name'] }} d'occasion au Maroc — médianes, nombre d'annonces et kilométrages, basés sur les annonces NADO actives.">
+@endsection
+
 @section('content')
 <style>
     .arg-wrap { max-width:1180px; margin:40px auto 60px; padding:0 20px; font-family:'Inter',sans-serif; color:#0f172a; box-sizing:border-box; }
