@@ -335,9 +335,11 @@ class DemandeController extends Controller
                     $firstName = $lang === 'ar' ? 'عميلنا' : 'client';
                 }
 
+                // Les templates approuvés côté Meta portent le suffixe « _ »
+                // dans les deux langues (demande_recue_ FR + AR).
                 app(WhatsAppService::class)->sendTemplate(
                     $demande->telephone,
-                    'demande_recue',
+                    'demande_recue_',
                     $lang,
                     [$firstName, $carLabelWa]
                 );
@@ -550,7 +552,16 @@ class DemandeController extends Controller
                         $firstName = $lang === 'ar' ? 'عميلنا' : 'client';
                     }
                     try {
-                        $wa->sendTemplate($r['phone'], 'demande_proposition', $lang, [$firstName, $carLabelWa]);
+                        // Template name : FR = « demande_proposition », AR = « demande_proposition_ »
+                        // (Meta a approuvé la version AR avec le suffixe « _ »).
+                        // Body : {{1}} prénom · {{2}} véhicule · {{3}} URL de la demande.
+                        $tplName = $lang === 'ar' ? 'demande_proposition_' : 'demande_proposition';
+                        $wa->sendTemplate(
+                            $r['phone'],
+                            $tplName,
+                            $lang,
+                            [$firstName, $carLabelWa, $demandeUrl]
+                        );
                     } catch (\Throwable $e) {
                         Log::warning('Demande propose WhatsApp (one recipient) failed: ' . $e->getMessage());
                     }
