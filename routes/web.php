@@ -618,6 +618,13 @@ Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 | WhatsApp — webhook public (Meta → nous) + boîte de réception admin
 |--------------------------------------------------------------------------
 */
+// ─── Argus Nado (public pricing) — Phase 1 skeleton, gated by argus.enabled.
+Route::middleware('feature:argus.enabled')->group(function () {
+    Route::get('/argus', [\App\Http\Controllers\ArgusController::class, 'index'])->name('argus.index');
+    Route::get('/argus/{brand}', [\App\Http\Controllers\ArgusController::class, 'brand'])->name('argus.brand');
+    Route::get('/argus/{brand}/{model}', [\App\Http\Controllers\ArgusController::class, 'model'])->name('argus.model');
+});
+
 Route::get('/whatsapp/webhook',  [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify']);
 Route::post('/whatsapp/webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'receive']);
 

@@ -349,6 +349,15 @@ class SettingsSeeder extends Seeder
                 ['ads_module', 'bool', true, 'Module publicité'],
                 ['leads_module', 'bool', false, 'Module leads B2B'],
             ],
+            // ───────────────────────── argus (public pricing) ─────────────────
+            'argus' => [
+                ['enabled', 'bool', false, 'Argus Nado activé (kill-switch public)'],
+                ['min_listings_to_publish', 'int', 10, 'Nombre min. d\'annonces pour publier une page modèle'],
+                ['cache_ttl_minutes', 'int', 60, 'TTL du cache chaud (minutes)'],
+                ['show_pro_insights', 'bool', true, 'Afficher l\'encart Pro sur la page modèle'],
+                ['snapshot_top_n', 'int', 200, 'Nombre de modèles rafraîchis la nuit'],
+                ['price_band_pct', 'int', 8, 'Bande ± % autour de la médiane pour la jauge "bonne affaire"'],
+            ],
         ];
     }
 }
