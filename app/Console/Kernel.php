@@ -26,6 +26,9 @@ class Kernel extends ConsoleKernel
 
         // Relance "déposez une caution" aux clients flotte&enchere non validés 10j après inscription.
         $schedule->command('nado:caution-reminders')->dailyAt('09:00')->withoutOverlapping();
+
+        // Argus Nado : rebuild hot caches + write daily snapshots. No-op when argus.enabled is off.
+        $schedule->command('nado:argus-refresh')->dailyAt('03:00')->withoutOverlapping();
     }
 
     /**

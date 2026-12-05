@@ -141,6 +141,8 @@
     @include('argus._partials.ville_breakdown')
     @include('argus._partials.options_impact')
     @include('argus._partials.similar_models')
+    @include('argus._partials.owner_reviews')
+    @include('argus._partials.pro_insights')
 
     @if(count($live_listings))
     <section class="arg-section">

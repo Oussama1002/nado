@@ -113,6 +113,15 @@
                     @endif
 
                     {{-- WhatsApp Inbox --}}
+                    @if(feature_on('argus.enabled'))
+                    <li @class(['sidebar-item', 'active' => str_starts_with((string) $current_route, 'admin.argus.')])>
+                        <a href="{{ route('admin.argus.index') }}" class='sidebar-link'>
+                            <i class="bi bi-graph-up-arrow text-primary"></i>
+                            <span>Argus Nado</span>
+                        </a>
+                    </li>
+                    @endif
+
                     @if(feature_on('whatsapp.enabled'))
                     @php
                         $waUnread = \App\Models\WhatsAppConversation::sum('unread_count');

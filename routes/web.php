@@ -453,6 +453,13 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::patch('annonces/{id}/restore', [AnnoncesController::class, 'restore'])->name('annonces.restore');
     Route::delete('annonces/{id}/force-delete', [AnnoncesController::class, 'forceDelete'])->name('annonces.forceDelete');
     Route::resource('annonces', AnnoncesController::class);
+
+    // Argus Nado — ops dashboard
+    Route::get('argus',              [\App\Http\Controllers\Admin\ArgusAdminController::class, 'index'])->name('argus.index');
+    Route::get('argus/thin',         [\App\Http\Controllers\Admin\ArgusAdminController::class, 'thin'])->name('argus.thin');
+    Route::post('argus/flush-cache', [\App\Http\Controllers\Admin\ArgusAdminController::class, 'flush'])->name('argus.flush');
+    Route::post('argus/refresh-now', [\App\Http\Controllers\Admin\ArgusAdminController::class, 'refresh'])->name('argus.refresh');
+
     Route::resource('ville', VilleController::class); // <-- this line
     Route::resource('entretiens', EntretienController::class); // <-- this line
     Route::get('/FinancementSettings', [FinancementSettingsController::class, 'index'])->name('FinancementSettings.index');
