@@ -157,4 +157,92 @@ class WhatsAppTemplateController extends Controller
 
         return back()->with('success', 'Template « ' . $name . ' » supprimé sur Meta.');
     }
+
+    /**
+     * Catalogue des templates déclenchés AUTOMATIQUEMENT par l'app
+     * (pas via l'inbox). On s'en sert pour le diagnostic admin.
+     */
+    public const PROACTIVE_TEMPLATES = [
+        'otp_verification' => [
+            'label'     => 'OTP de connexion (otp_verification)',
+            'used_by'   => 'Auth client — envoi du code WhatsApp à la connexion',
+            'variables' => ['code OTP (ex. 123456)'],
+            'sample'    => ['123456'],
+        ],
+        'demande_recue' => [
+            'label'     => 'Accusé réception demande (demande_recue)',
+            'used_by'   => 'Forum des demandes — confirmation au demandeur après soumission',
+            'variables' => ['Prénom du demandeur', 'Marque + modèle'],
+            'sample'    => ['Oussama', 'Peugeot 208'],
+        ],
+        'demande_proposition' => [
+            'label'     => 'Proposition reçue (demande_proposition)',
+            'used_by'   => 'Admin notifie des vendeurs qui ont une voiture correspondant à la demande',
+            'variables' => ['Prénom du vendeur', 'Marque + modèle recherché'],
+            'sample'    => ['Hicham', 'Hyundai i20'],
+        ],
+        'verification_legale_resultat' => [
+            'label'     => 'Vérification légale terminée (verification_legale_resultat)',
+            'used_by'   => 'Situation légale — notifie le vendeur quand l\'admin clôt le dossier',
+            'variables' => ['Prénom', 'Matricule complet'],
+            'sample'    => ['Amal', '71134-H-6'],
+        ],
+    ];
+
+    /**
+     * GET /admin/whatsapp/templates/diagnostics — page de test des
+     * notifications WhatsApp proactives.
+     */
+    public function diagnostics(WhatsAppService $whatsapp)
+    {
+        // On enrichit avec le status Meta (APPROVED/PENDING/REJECTED)
+        // quand on arrive à le lire, pour que l'admin voie d'un coup
+        // d'œil quelles notifs sont prêtes à partir.
+        $metaStatus = [];
+        $list = $whatsapp->listTemplates(200);
+        if ($list['ok']) {
+            foreach ($list['templates'] as $t) {
+                $metaStatus[$t['name']][$t['language'] ?? 'fr'] = $t['status'] ?? '—';
+            }
+        }
+
+        return view('admin.whatsapp.templates.diagnostics', [
+            'templates'  => self::PROACTIVE_TEMPLATES,
+            'metaStatus' => $metaStatus,
+            'metaOk'     => $list['ok'],
+            'metaError'  => $list['error'] ?? null,
+            'lastResult' => session('wa_test_result'),
+        ]);
+    }
+
+    /**
+     * POST /admin/whatsapp/templates/diagnostics — envoie un template
+     * de test au numéro fourni, renvoie le résultat Meta dans un flash.
+     */
+    public function runDiagnostic(Request $request, WhatsAppService $whatsapp)
+    {
+        $data = $request->validate([
+            'template'    => ['required', Rule::in(array_keys(self::PROACTIVE_TEMPLATES))],
+            'phone'       => ['required', 'string', 'max:32'],
+            'language'    => ['required', Rule::in(['fr', 'ar', 'en'])],
+            'variables'   => ['nullable', 'array'],
+            'variables.*' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $variables = array_values($data['variables'] ?? []);
+        $variables = array_map(fn ($v) => (string) ($v ?? ''), $variables);
+
+        $result = $whatsapp->sendTemplate($data['phone'], $data['template'], $data['language'], $variables);
+
+        return redirect()->route('admin.whatsapp.templates.diagnostics')
+            ->with('wa_test_result', [
+                'ok'       => $result['ok'],
+                'wamid'    => $result['wamid'] ?? null,
+                'error'    => $result['error'] ?? null,
+                'phone'    => $data['phone'],
+                'template' => $data['template'],
+                'language' => $data['language'],
+                'sent_at'  => now()->format('d/m/Y H:i:s'),
+            ]);
+    }
 }

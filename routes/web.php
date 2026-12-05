@@ -629,6 +629,10 @@ Route::prefix('admin/whatsapp')->name('admin.whatsapp.')
 
         // Templates (modèles) gérés directement sur Meta.
         Route::get('/templates', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'index'])->name('templates.index');
+        // Diagnostics des notifications WhatsApp proactives — utilisé pour vérifier
+        // que les auto-notifs (demandes, légal, OTP…) partent réellement à Meta.
+        Route::get('/templates/diagnostics', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'diagnostics'])->name('templates.diagnostics');
+        Route::post('/templates/diagnostics', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'runDiagnostic'])->name('templates.diagnostics.run');
         Route::get('/templates/create', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'create'])->name('templates.create');
         Route::post('/templates', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'store'])->name('templates.store');
         Route::get('/templates/drafts/{draft}/edit', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'editDraft'])->name('templates.drafts.edit');

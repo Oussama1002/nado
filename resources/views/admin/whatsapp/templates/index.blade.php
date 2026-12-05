@@ -7,6 +7,9 @@
         <a href="{{ route('admin.whatsapp.index') }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Boîte de réception
         </a>
+        <a href="{{ route('admin.whatsapp.templates.diagnostics') }}" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-activity"></i> Diagnostic notifications
+        </a>
         <a href="{{ route('admin.whatsapp.templates.create') }}" class="btn btn-success btn-sm">
             <i class="bi bi-plus-lg"></i> Nouveau template
         </a>
