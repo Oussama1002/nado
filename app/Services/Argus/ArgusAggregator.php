@@ -160,6 +160,65 @@ class ArgusAggregator
         return [$brand, $model];
     }
 
+    /**
+     * Quick estimate (sync, pure, sub-100 ms). Returns the ± band and
+     * best-guess median for a (brand, model, year, km) tuple.
+     *
+     * Returns: ['median' => int, 'low' => int, 'high' => int,
+     *          'band_pct' => int, 'confidence' => string,
+     *          'comparables' => int, 'base_label' => string|null]
+     */
+    public function quickEstimate(int $brandId, int $modelId, int $year, int $km, ?string $city = null): array
+    {
+        $brand = Brand::find($brandId);
+        $model = Modele::find($modelId);
+        if (! $brand || ! $model) {
+            return ['median' => 0, 'low' => 0, 'high' => 0, 'band_pct' => 0,
+                    'confidence' => 'LOW', 'comparables' => 0, 'base_label' => null];
+        }
+
+        $rules    = \App\Services\Valuation\ValuationRules::load();
+        $engine   = new \App\Services\Valuation\VehicleValuationService($rules['values']);
+        $resolver = new \App\Services\Valuation\ValuationBaseResolver($engine);
+
+        $base = $resolver->resolve($brand->name, $model->name, $year);
+
+        $firstReg = new \DateTimeImmutable(sprintf('%04d-06-15', $year)); // mid-year
+        $today    = new \DateTimeImmutable('today');
+
+        $vehicle = [
+            'fuel'                 => 'essence',
+            'km'                   => max(0, $km),
+            'first_registration'   => $firstReg,
+            'brand_tier'           => $resolver->brandTier($brand->name),
+            'condition_mechanical' => 'bon',
+            'condition_body'       => 'bon',
+            'condition_interior'   => 'bon',
+            'maintenance'          => 'inconnu',
+            'owners'               => '1',
+            'accident'             => 'aucun',
+            'options'              => [],
+        ];
+
+        $valuation = $engine->calculate($vehicle, $base, (int) ($base['comparables'] ?? 0), $today);
+
+        $bandPct = max(1, min(30, (int) settings('argus.price_band_pct', 8)));
+        $median  = (int) ($valuation['final_value'] ?? 0);
+        $low     = (int) round($median * (1 - $bandPct / 100));
+        $high    = (int) round($median * (1 + $bandPct / 100));
+
+        return [
+            'median'      => $median,
+            'low'         => $low,
+            'high'        => $high,
+            'band_pct'    => $bandPct,
+            'range'       => $valuation['range'] ?? ['min' => $low, 'max' => $high],
+            'confidence'  => $valuation['confidence']['level'] ?? 'LOW',
+            'comparables' => (int) ($base['comparables'] ?? 0),
+            'base_label'  => $base['source_label'] ?? null,
+        ];
+    }
+
     /** Invalidate all Argus caches (called from settings-change observer). */
     public function flushAll(): void
     {

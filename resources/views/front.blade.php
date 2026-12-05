@@ -3148,6 +3148,9 @@
                             </div>
                         @else
                             <a href="{{ route('achat.index') }}" class="nav-link {{ request()->routeIs('achat.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.buy') }}</a>
+                            @if(feature_on('argus.enabled'))
+                                <a href="{{ route('argus.index') }}" class="nav-link {{ request()->routeIs('argus.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.prices') }}</a>
+                            @endif
                             <a href="{{ route('vente.form') }}" class="nav-link {{ request()->routeIs('vente.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.sell') }}</a>
                             <a href="{{ route('nadoautoenchere.prelogin') }}"
                                 class="nav-link {{ request()->routeIs('nadoautoenchere.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.auction') }}</a>
@@ -3234,6 +3237,9 @@
                         <a href="{{ route('client.login') }}">{{ __('messages.nav.sell_pro') }}</a>
                     @else
                         <a href="{{ route('achat.index') }}">{{ __('messages.nav.buy') }}</a>
+                        @if(feature_on('argus.enabled'))
+                            <a href="{{ route('argus.index') }}">{{ __('messages.nav.prices') }}</a>
+                        @endif
                         <a href="{{ route('vente.form') }}">{{ __('messages.nav.sell') }}</a>
                         <a href="{{ route('nadoautoenchere.prelogin') }}">{{ __('messages.nav.auction') }}</a>
                         <a href="{{ route('reprise.form') }}">{{ __('messages.nav.tradein') }}</a>

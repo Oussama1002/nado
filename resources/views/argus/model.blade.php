@@ -84,6 +84,8 @@
         </div>
     </section>
 
+    @include('argus._partials.quick_estimator')
+
     @if(count($by_year))
     <section class="arg-section">
         <h2>Prix par année</h2>

@@ -14,6 +14,7 @@ return [
 
     'nav' => [
         'buy'            => 'Achat',
+        'prices'         => 'Prix',
         'sell'           => 'Vente',
         'auction'        => 'Auto-enchère',
         'tradein'        => 'Reprise',

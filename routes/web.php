@@ -618,9 +618,17 @@ Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 | WhatsApp — webhook public (Meta → nous) + boîte de réception admin
 |--------------------------------------------------------------------------
 */
-// ─── Argus Nado (public pricing) — Phase 1 skeleton, gated by argus.enabled.
+// ─── Argus Nado (public pricing) — gated by argus.enabled.
 Route::middleware('feature:argus.enabled')->group(function () {
     Route::get('/argus', [\App\Http\Controllers\ArgusController::class, 'index'])->name('argus.index');
+
+    // Estimation wizard + endpoints (Phase 2)
+    Route::get('/argus/estimation', [\App\Http\Controllers\ArgusEstimationController::class, 'show'])->name('argus.estimation');
+    Route::post('/argus/estimation/compute', [\App\Http\Controllers\ArgusEstimationController::class, 'compute'])
+        ->middleware('throttle:30,1')->name('argus.estimation.compute');
+    Route::get('/argus/quick-estimate', [\App\Http\Controllers\ArgusEstimationController::class, 'quickEstimate'])
+        ->middleware('throttle:60,1')->name('argus.quick');
+
     Route::get('/argus/{brand}', [\App\Http\Controllers\ArgusController::class, 'brand'])->name('argus.brand');
     Route::get('/argus/{brand}/{model}', [\App\Http\Controllers\ArgusController::class, 'model'])->name('argus.model');
 });

@@ -19,6 +19,9 @@
                     <div class="header-nav navbar-collapse collapse">
                         <ul class="nav navbar-nav">
 							<li> <a href="{{ route('achat.index') }}" style="color: #1f519b !important" >Achat</a></li>
+							@if(feature_on('argus.enabled'))
+								<li> <a href="{{ route('argus.index') }}" style="color: #1f519b !important" >{{ __('messages.nav.prices') }}</a></li>
+							@endif
 							<li> <a href="{{ route('vente.form') }}" style="color: #1f519b !important" >Vente</a></li>
 							<li> <a href="{{ route('reprise.form') }}" style="color: #1f519b !important" >Nado reprise</a></li>
 							<li> <a href="{{ route('financement.index') }}" style="color: #1f519b !important">Auto finance</a></li>
