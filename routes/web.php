@@ -636,6 +636,9 @@ Route::middleware('feature:argus.enabled')->group(function () {
     Route::get('/argus/quick-estimate', [\App\Http\Controllers\ArgusEstimationController::class, 'quickEstimate'])
         ->middleware('throttle:60,1')->name('argus.quick');
 
+    // Compare page (Phase 5) — must come before /{brand} so the slug doesn't swallow it.
+    Route::get('/argus/comparer', [\App\Http\Controllers\ArgusController::class, 'compare'])->name('argus.compare');
+
     Route::get('/argus/{brand}', [\App\Http\Controllers\ArgusController::class, 'brand'])->name('argus.brand');
     Route::get('/argus/{brand}/{model}', [\App\Http\Controllers\ArgusController::class, 'model'])->name('argus.model');
 });

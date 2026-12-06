@@ -61,4 +61,48 @@ class ArgusController extends Controller
 
         return view('argus.model', $payload);
     }
+
+    /**
+     * GET /argus/comparer?a=brand-slug/model-slug&b=brand-slug/model-slug
+     * Side-by-side comparison of up to 2 models. Unknown picks are shown as
+     * empty columns so the page always renders (no 404 for bad querystring).
+     */
+    public function compare(\Illuminate\Http\Request $request)
+    {
+        $picks   = [];
+        $summary = [];
+
+        foreach (['a', 'b'] as $slot) {
+            $raw = trim((string) $request->query($slot, ''));
+            if ($raw === '') {
+                $picks[$slot] = null;
+                continue;
+            }
+            // Accept "brand/model" or "brand-model" separators.
+            $parts = preg_split('#[/|,]#', $raw, 2) ?: [];
+            if (count($parts) !== 2) {
+                $picks[$slot] = null;
+                continue;
+            }
+            [$brandSlug, $modelSlug] = array_map('trim', $parts);
+            [$brand, $model] = $this->agg->resolveSlugs($brandSlug, $modelSlug);
+            if (! $brand || ! $model) {
+                $picks[$slot] = null;
+                continue;
+            }
+            $picks[$slot] = [
+                'brand_slug' => Str::slug($brand->name),
+                'model_slug' => Str::slug($model->name),
+                'brand_name' => $brand->name,
+                'model_name' => $model->name,
+            ];
+            $summary[$slot] = $this->agg->modelSummary($brand->id, $model->id);
+        }
+
+        return view('argus.compare', [
+            'picks'     => $picks,
+            'summary'   => $summary,
+            'topModels' => $this->agg->topModels(40),
+        ]);
+    }
 }
