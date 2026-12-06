@@ -57,6 +57,12 @@
                            class="text-[13px] font-bold uppercase tracking-wide px-3 py-2 rounded-2xl transition-all text-slate-700 hover:text-[#1459DD] hover:bg-slate-100">
                             {{ __("messages.nadoae.nav_all_vehicles") }}
                         </a>
+                        @if(feature_on('argus.enabled'))
+                            <a href="{{ route('argus.index') }}"
+                               class="text-[13px] font-bold uppercase tracking-wide px-3 py-2 rounded-2xl transition-all text-slate-700 hover:text-[#1459DD] hover:bg-slate-100">
+                                {{ __('argus.nav.label') }}
+                            </a>
+                        @endif
                     @endif
                 </div>
             </div>
