@@ -10,9 +10,6 @@
     </div>
     <div class="page-content">
     <section class="section">
-      @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-      @endif
       <div class="card">
         <div class="card-header d-flex justify-content-between">
             <h4 class="card-title">Annonces supprimées</h4>

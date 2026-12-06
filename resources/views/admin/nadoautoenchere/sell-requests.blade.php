@@ -6,7 +6,6 @@
 <div id="main-content">
     <div class="page-heading"><h3>Demandes de vente (vendeurs)</h3></div>
     <div class="page-content">
-        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">

@@ -6,9 +6,6 @@
 
     <!-- <a href="{{ route('admin.autoenchere.create') }}" class="btn btn-primary mb-3">Nouvelle Enchère</a> -->
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     <table class="table table-bordered">
         <thead>

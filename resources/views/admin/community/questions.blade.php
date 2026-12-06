@@ -4,7 +4,6 @@
 <div id="main-content">
     <div class="page-heading"><h3>Questions annonces</h3></div>
     <div class="page-content">
-        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
         <div class="card"><div class="card-body">
             <form method="GET" class="mb-3 d-flex gap-2">
                 <select name="status" class="form-select form-select-sm" style="max-width:220px;" onchange="this.form.submit()">

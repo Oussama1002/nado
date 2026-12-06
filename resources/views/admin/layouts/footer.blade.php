@@ -50,6 +50,56 @@ document.querySelectorAll('.btn-del-row').forEach(el => el.addEventListener('cli
     document.querySelector('#md-del-row form').setAttribute("action", event.target.getAttribute("data-url"));
 }));
 
+/* ──────────────────────────────────────────────────────────────────
+   Universal admin form guard — stop submit on empty required fields
+   so the page doesn't reload with Laravel validation errors every
+   time the admin forgets a mandatory field (annonce create, enchère
+   create, etc.). Covers fields hidden by Choices.js / custom widgets
+   that native HTML5 validation refuses to check.
+   Opt-out: add data-noguard to the <form>.
+   ────────────────────────────────────────────────────────────────── */
+document.querySelectorAll('form').forEach(function (form) {
+    if (form.dataset.noguard !== undefined) return;
+    form.addEventListener('submit', function (e) {
+        var missing = [];
+        form.querySelectorAll('[required]').forEach(function (el) {
+            if (el.disabled) return;
+            var v = (el.value == null ? '' : String(el.value)).trim();
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                var name = el.name;
+                if (name && !form.querySelector('[name="' + CSS.escape(name) + '"]:checked')) {
+                    if (!missing.find(function (m) { return m.name === name; })) missing.push(el);
+                }
+                return;
+            }
+            if (!v) missing.push(el);
+        });
+        if (!missing.length) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        var first = missing[0];
+        first.classList.add('is-invalid');
+        var group = first.closest('.form-group') || first.closest('.row') || first.parentElement;
+        var labelEl = group ? group.querySelector('label') : null;
+        var labelTxt = (labelEl && labelEl.textContent.trim()) || first.getAttribute('placeholder') || first.name || 'Ce champ';
+        // Scroll to the nearest visible anchor so hidden-by-Choices selects still land in view.
+        var anchor = first.offsetParent === null ? (group || first) : first;
+        try { anchor.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'warning', title: 'Champ obligatoire', text: 'Veuillez remplir : ' + labelTxt, confirmButtonColor: '#4f46e5' });
+        } else {
+            alert('Veuillez remplir le champ obligatoire : ' + labelTxt);
+        }
+    });
+});
+// Clear the invalid highlight as soon as the user starts fixing a field.
+document.addEventListener('input', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('is-invalid')) {
+        e.target.classList.remove('is-invalid');
+    }
+}, true);
+
 
 /*  old browsers
 var elements = document.getElementsByClassName("btn-del-row");

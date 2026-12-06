@@ -20,7 +20,6 @@
     </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
 <div class="page-content">
@@ -185,7 +184,14 @@
                                     </a>
                                 @endif
                             @endif
-                            <div style="white-space: pre-wrap; word-break: break-word;">{{ $m->body }}</div>
+                            <div style="white-space: pre-wrap; word-break: break-word; @if($m->direction === 'out' && $m->status === 'failed') opacity:.55; @endif">{{ $m->body }}</div>
+                            @if($m->direction === 'out' && $m->status === 'failed' && $m->error)
+                                <div class="mt-2 p-2 rounded small"
+                                     style="background:#fff3f3;border:1px solid #f5c2c7;color:#842029;white-space:pre-wrap;word-break:break-word;">
+                                    <strong><i class="bi bi-exclamation-triangle"></i> Non livré :</strong>
+                                    {{ $m->error }}
+                                </div>
+                            @endif
                             <div class="text-muted small mt-1 d-flex gap-2 justify-content-end align-items-center">
                                 <span>{{ $m->sent_at?->format('d/m H:i') }}</span>
                                 @if($m->direction === 'out')

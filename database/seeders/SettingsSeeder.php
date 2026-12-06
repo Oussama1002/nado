@@ -275,6 +275,14 @@ class SettingsSeeder extends Seeder
                 ['retain_image', 'bool', false, 'Conserver l\'image après extraction (sinon purge)'],
             ],
 
+            // ──────────────────── popups (promo services) ──────────────
+            // Bannière "Expert NADO" : gérée depuis /admin/publications
+            // (placement = front-expert-banner), pas via les settings.
+            'popups' => [
+                ['demandes_noresult', 'bool', false, 'Popup "Publier une demande" sur /achat + accueil (30 s, 7 j cooldown)'],
+                ['autoenchere_promo', 'bool', false, 'Popup "Découvrir Auto-Enchère B2B" (slide-in site-wide, sauf pros déjà approuvés)'],
+            ],
+
             // ──────────────────── legalcheck (opposition NARSA) ─────────
             'legalcheck' => [
                 ['enabled', 'bool', false, 'Vérification situation légale (NARSA) activée'],
@@ -340,6 +348,15 @@ class SettingsSeeder extends Seeder
                 ['finance_module', 'bool', true, 'Module financement'],
                 ['ads_module', 'bool', true, 'Module publicité'],
                 ['leads_module', 'bool', false, 'Module leads B2B'],
+            ],
+            // ───────────────────────── argus (public pricing) ─────────────────
+            'argus' => [
+                ['enabled', 'bool', false, 'Argus Nado activé (kill-switch public)'],
+                ['min_listings_to_publish', 'int', 10, 'Nombre min. d\'annonces pour publier une page modèle'],
+                ['cache_ttl_minutes', 'int', 60, 'TTL du cache chaud (minutes)'],
+                ['show_pro_insights', 'bool', true, 'Afficher l\'encart Pro sur la page modèle'],
+                ['snapshot_top_n', 'int', 200, 'Nombre de modèles rafraîchis la nuit'],
+                ['price_band_pct', 'int', 8, 'Bande ± % autour de la médiane pour la jauge "bonne affaire"'],
             ],
         ];
     }

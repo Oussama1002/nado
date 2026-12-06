@@ -446,11 +446,20 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('articles/upload-image', [\App\Http\Controllers\Admin\ArticleController::class, 'uploadImage'])
         ->name('articles.uploadImage');
     Route::resource('articles', \App\Http\Controllers\Admin\ArticleController::class)->except(['show']);
+    // AJAX uniqueness probe for the admin form — must stay above Route::resource('annonces')
+    Route::get('annonces/check-matricule', [AnnoncesController::class, 'checkMatricule'])->name('annonces.checkMatricule');
     // Archive (soft-deleted annonces) — must stay above Route::resource('annonces')
     Route::get('annonces/archive', [AnnoncesController::class, 'archive'])->name('annonces.archive');
     Route::patch('annonces/{id}/restore', [AnnoncesController::class, 'restore'])->name('annonces.restore');
     Route::delete('annonces/{id}/force-delete', [AnnoncesController::class, 'forceDelete'])->name('annonces.forceDelete');
     Route::resource('annonces', AnnoncesController::class);
+
+    // Argus Nado — ops dashboard
+    Route::get('argus',              [\App\Http\Controllers\Admin\ArgusAdminController::class, 'index'])->name('argus.index');
+    Route::get('argus/thin',         [\App\Http\Controllers\Admin\ArgusAdminController::class, 'thin'])->name('argus.thin');
+    Route::post('argus/flush-cache', [\App\Http\Controllers\Admin\ArgusAdminController::class, 'flush'])->name('argus.flush');
+    Route::post('argus/refresh-now', [\App\Http\Controllers\Admin\ArgusAdminController::class, 'refresh'])->name('argus.refresh');
+
     Route::resource('ville', VilleController::class); // <-- this line
     Route::resource('entretiens', EntretienController::class); // <-- this line
     Route::get('/FinancementSettings', [FinancementSettingsController::class, 'index'])->name('FinancementSettings.index');
@@ -616,6 +625,24 @@ Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 | WhatsApp — webhook public (Meta → nous) + boîte de réception admin
 |--------------------------------------------------------------------------
 */
+// ─── Argus Nado (public pricing) — gated by argus.enabled.
+Route::middleware('feature:argus.enabled')->group(function () {
+    Route::get('/argus', [\App\Http\Controllers\ArgusController::class, 'index'])->name('argus.index');
+
+    // Estimation wizard + endpoints (Phase 2)
+    Route::get('/argus/estimation', [\App\Http\Controllers\ArgusEstimationController::class, 'show'])->name('argus.estimation');
+    Route::post('/argus/estimation/compute', [\App\Http\Controllers\ArgusEstimationController::class, 'compute'])
+        ->middleware('throttle:30,1')->name('argus.estimation.compute');
+    Route::get('/argus/quick-estimate', [\App\Http\Controllers\ArgusEstimationController::class, 'quickEstimate'])
+        ->middleware('throttle:60,1')->name('argus.quick');
+
+    // Compare page (Phase 5) — must come before /{brand} so the slug doesn't swallow it.
+    Route::get('/argus/comparer', [\App\Http\Controllers\ArgusController::class, 'compare'])->name('argus.compare');
+
+    Route::get('/argus/{brand}', [\App\Http\Controllers\ArgusController::class, 'brand'])->name('argus.brand');
+    Route::get('/argus/{brand}/{model}', [\App\Http\Controllers\ArgusController::class, 'model'])->name('argus.model');
+});
+
 Route::get('/whatsapp/webhook',  [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify']);
 Route::post('/whatsapp/webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'receive']);
 
@@ -627,6 +654,10 @@ Route::prefix('admin/whatsapp')->name('admin.whatsapp.')
 
         // Templates (modèles) gérés directement sur Meta.
         Route::get('/templates', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'index'])->name('templates.index');
+        // Diagnostics des notifications WhatsApp proactives — utilisé pour vérifier
+        // que les auto-notifs (demandes, légal, OTP…) partent réellement à Meta.
+        Route::get('/templates/diagnostics', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'diagnostics'])->name('templates.diagnostics');
+        Route::post('/templates/diagnostics', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'runDiagnostic'])->name('templates.diagnostics.run');
         Route::get('/templates/create', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'create'])->name('templates.create');
         Route::post('/templates', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'store'])->name('templates.store');
         Route::get('/templates/drafts/{draft}/edit', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'editDraft'])->name('templates.drafts.edit');
@@ -729,6 +760,7 @@ Route::prefix('guides')->name('guides.')->group(function () {
 
 // Sitemap (annonces + articles + guides)
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemap-argus.xml', [\App\Http\Controllers\SitemapController::class, 'argus'])->name('sitemap.argus');
 
 // Admin modération community
 Route::prefix('admin/community')->name('admin.community.')

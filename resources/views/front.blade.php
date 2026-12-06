@@ -1217,6 +1217,12 @@
             line-height: 1;
         }
 
+        html[dir="rtl"] .listing-price-text,
+        html[dir="rtl"] .bid-amount {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
         /* Details Section */
         .listing-content {
             padding: 2rem;
@@ -2255,6 +2261,27 @@
             letter-spacing: 0.05em;
         }
 
+        /* Slider services dans le drawer mobile : plus compact que
+           la version homepage, pas de padding externe, titre réduit.
+           `justify-content:center` sur la carte garantit que le contenu
+           reste centré verticalement même si le track prend la hauteur
+           de la slide la plus haute (évite le vide au-dessus du texte). */
+        .drawer-slider { margin-top: 14px; width: 100%; }
+        .drawer-slider .bsl-section { padding: 0; }
+        .drawer-slider .bsl-wrap    { padding: 0; }
+        .drawer-slider .bsl-card {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
+            padding: 16px 14px;
+        }
+        .drawer-slider .bsl-title { font-size: 1rem; }
+        .drawer-slider .bsl-desc  { font-size: .82rem; }
+        .drawer-slider .bsl-cta   { width: 100%; justify-content: center; padding: 10px 14px; font-size: .85rem; }
+        .drawer-slider .bsl-dots  { margin-top: 10px; }
+
         /* MOBILE MENU DRAWER */
         .mobile-drawer-overlay {
             position: fixed;
@@ -3121,6 +3148,9 @@
                             </div>
                         @else
                             <a href="{{ route('achat.index') }}" class="nav-link {{ request()->routeIs('achat.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.buy') }}</a>
+                            @if(feature_on('argus.enabled'))
+                                <a href="{{ route('argus.index') }}" class="nav-link {{ request()->routeIs('argus.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.prices') }}</a>
+                            @endif
                             <a href="{{ route('vente.form') }}" class="nav-link {{ request()->routeIs('vente.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.sell') }}</a>
                             <a href="{{ route('nadoautoenchere.prelogin') }}"
                                 class="nav-link {{ request()->routeIs('nadoautoenchere.*') ? 'highlight-link' : '' }}">{{ __('messages.nav.auction') }}</a>
@@ -3207,6 +3237,9 @@
                         <a href="{{ route('client.login') }}">{{ __('messages.nav.sell_pro') }}</a>
                     @else
                         <a href="{{ route('achat.index') }}">{{ __('messages.nav.buy') }}</a>
+                        @if(feature_on('argus.enabled'))
+                            <a href="{{ route('argus.index') }}">{{ __('messages.nav.prices') }}</a>
+                        @endif
                         <a href="{{ route('vente.form') }}">{{ __('messages.nav.sell') }}</a>
                         <a href="{{ route('nadoautoenchere.prelogin') }}">{{ __('messages.nav.auction') }}</a>
                         <a href="{{ route('reprise.form') }}">{{ __('messages.nav.tradein') }}</a>
@@ -3234,6 +3267,13 @@
                             <i data-lucide="user"></i> {{ __('messages.nav.publish_ad') }}
                         </a>
                     @endif
+
+                    {{-- Slider services dans le drawer mobile, sous le CTA.
+                         Même markup que l'homepage ; les styles .drawer-slider
+                         ci-dessous le compactent pour la largeur du drawer. --}}
+                    <div class="drawer-slider">
+                        @include('partials.banners-slider')
+                    </div>
 
                     <div style="margin:18px 0 6px;display:flex;justify-content:center;">@include('partials.lang-switcher')</div>
 
@@ -3778,8 +3818,12 @@
             }
 
             .drawer-links {
-                flex: 1;
-                overflow-y: auto;
+                /* flex:1 faisait disparaître les liens quand le footer
+                   devenait très haut (slider ajouté). flex-shrink:0 force
+                   les liens à garder leur taille naturelle, et le
+                   drawer-content (overflow-y:auto) scroll si tout le
+                   contenu dépasse la hauteur de l'écran. */
+                flex: 0 0 auto;
                 padding: 16px 32px;
                 display: flex;
                 flex-direction: column;
@@ -3805,6 +3849,10 @@
                 display: flex;
                 flex-direction: column;
                 align-items: center;
+                /* Pas de flex-shrink non plus — le footer garde sa hauteur
+                   naturelle et le scroll du drawer-content prend le relais
+                   quand on dépasse le viewport. */
+                flex: 0 0 auto;
             }
 
             .drawer-cta {
@@ -4210,6 +4258,14 @@
                 </div>
             </div>
         </section>
+
+
+        <!-- 3a-bis. SLIDER "BANNIÈRES SERVICES" (entre logos et derniers véhicules) -->
+        {{-- Cycle automatiquement entre : expert + demandes + estim + finance +
+             legal + ae. Chaque slide est gated par sa Publication. Tout
+             le visuel est dans partials/banners-slider.blade.php. --}}
+        @include('partials.banners-slider')
+
 
 
         <!-- 3b. DERNIERS VEHICULES -->
@@ -4901,7 +4957,7 @@
                             </div>
                             <div class="current-bid">
                                 <span class="bid-label">{{ __('messages.extra.start_price') }}</span>
-                                <span class="bid-amount">{{ number_format($mainEnchere->prix, 0, ',', ' ') }} MAD</span>
+                                <span class="bid-amount" dir="ltr">{{ number_format($mainEnchere->prix, 0, ',', ' ') }} MAD</span>
                                 <span class="btn-bid">Placer une enchère
                                     <i data-lucide="gavel" style="width: 16px; height: 16px; margin-left: 0.5rem;"></i>
                                 </span>
@@ -4926,7 +4982,7 @@
                                     {{ $encBrand }} {{ $encModel }}</h4>
                                 <div class="flex flex-col">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--slate-400); text-transform: uppercase;">Prix de départ</span>
-                                    <span style="font-size: 1.125rem; font-weight: 900; color: var(--primary);">{{ number_format($enc->prix, 0, ',', ' ') }} MAD</span>
+                                    <span dir="ltr" style="font-size: 1.125rem; font-weight: 900; color: var(--primary);">{{ number_format($enc->prix, 0, ',', ' ') }} MAD</span>
                                 </div>
                             </div>
                         </a>
@@ -4988,11 +5044,14 @@
             .expert-modal {
                 position: fixed;
                 inset: 0;
-                z-index: 1000;
+                /* Doit passer AU-DESSUS de la navbar (z-index 10000) sinon
+                   la navbar sticky masque le haut du dialog. */
+                z-index: 10050;
                 display: none;
                 align-items: center;
                 justify-content: center;
-                padding: 1rem;
+                /* Petit padding général pour que le dialog ne colle jamais aux bords. */
+                padding: 12px;
             }
             .expert-modal.open { display: flex; }
             .expert-modal__backdrop {
@@ -5004,68 +5063,100 @@
             .expert-modal__dialog {
                 position: relative;
                 width: 100%;
-                max-width: 540px;
-                max-height: 92vh;
+                /* Dialog plus compact : s'adapte à la hauteur dispo, scroll interne si besoin. */
+                max-width: 460px;
+                max-height: calc(100vh - 24px);
                 overflow-y: auto;
                 background: #0b1220;
                 border: 1px solid rgba(255, 255, 255, 0.08);
-                border-radius: 1.5rem;
-                padding: 2.5rem;
+                border-radius: 1.25rem;
+                padding: 1.75rem 1.5rem;
                 box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6);
                 animation: expertPop 0.25s ease;
+                -webkit-overflow-scrolling: touch;
             }
             @keyframes expertPop {
                 from { transform: translateY(16px) scale(0.98); opacity: 0; }
                 to   { transform: translateY(0) scale(1); opacity: 1; }
             }
             .expert-modal__close {
+                /* fixed absolu dans le dialog, au-dessus du titre sticky
+                   (sinon le titre le masque). */
                 position: absolute;
-                top: 1rem;
-                right: 1.25rem;
-                background: none;
-                border: none;
-                color: rgba(255, 255, 255, 0.6);
-                font-size: 2rem;
+                top: .55rem;
+                right: .6rem;
+                background: rgba(255, 255, 255, .14);
+                border: 1px solid rgba(255,255,255,.18);
+                color: #fff;
+                font-size: 1.3rem;
                 line-height: 1;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
                 cursor: pointer;
-                transition: color 0.2s;
+                transition: color 0.2s, background .2s, transform .15s;
+                z-index: 5;
             }
-            .expert-modal__close:hover { color: #fff; }
+            .expert-modal__close:hover { background: rgba(255,255,255,.28); transform: scale(1.05); }
+            html[dir="rtl"] .expert-modal__close { right: auto; left: .6rem; }
             .expert-modal__title {
-                font-size: 1.75rem;
+                /* Épinglé en haut du dialog : même si le contenu scroll à cause
+                   de l'autofocus ou d'un écran très court, le titre reste
+                   TOUJOURS visible. z-index + background pour éviter la
+                   superposition du contenu qui glisse en dessous. */
+                position: sticky;
+                top: calc(-1.75rem + 0px);  /* compense le padding-top du dialog */
+                margin: -1.75rem -1.5rem .5rem;
+                padding: 1.1rem 3rem 0.7rem 1.5rem;
+                background: #0b1220;
+                z-index: 2;
+                font-size: 1.2rem;
                 font-weight: 900;
                 color: #fff;
                 text-transform: uppercase;
-                letter-spacing: -0.03em;
-                margin: 0 0 0.5rem;
+                letter-spacing: -0.02em;
+                line-height: 1.2;
+            }
+            /* Le span .text-primary dans le titre doit rester lisible sur fond sombre. */
+            .expert-modal__title .text-primary { color: #FDD817 !important; }
+            @media (max-width: 520px) {
+                .expert-modal__title {
+                    top: calc(-1.25rem + 0px);
+                    margin: -1.25rem -1rem .5rem;
+                    padding: .9rem 3rem .6rem 1rem;
+                }
             }
             .expert-modal__subtitle {
                 color: rgba(255, 255, 255, 0.6);
-                font-size: 0.95rem;
-                margin: 0 0 1.75rem;
+                font-size: .85rem;
+                line-height: 1.4;
+                margin: 0 0 1.1rem;
             }
             .expert-modal__form {
                 display: flex;
                 flex-direction: column;
-                gap: 1rem;
+                gap: .65rem;
             }
             .expert-modal__grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 1rem;
+                gap: .65rem;
             }
             @media (max-width: 520px) {
-                .expert-modal__grid { grid-template-columns: 1fr; }
-                .expert-modal__dialog { padding: 2rem 1.5rem; }
+                .expert-modal { padding: 8px; }
+                .expert-modal__dialog { padding: 1.25rem 1rem; max-height: calc(100vh - 16px); border-radius: 1rem; }
+                .expert-modal__grid { grid-template-columns: 1fr; gap: .55rem; }
+                .expert-modal__title { font-size: 1.1rem; }
+                .expert-modal__subtitle { font-size: .8rem; margin-bottom: .8rem; }
             }
             .expert-input {
                 width: 100%;
-                padding: 0.9rem 1rem;
+                padding: .65rem .85rem;
                 background: rgba(255, 255, 255, 0.05);
                 border: 1px solid rgba(255, 255, 255, 0.12);
-                border-radius: 0.75rem;
+                border-radius: .6rem;
                 color: #fff;
-                font-size: 0.95rem;
+                font-size: .9rem;
                 font-family: inherit;
                 outline: none;
                 transition: border-color 0.2s, background 0.2s;
@@ -5077,7 +5168,7 @@
             }
             select.expert-input { appearance: none; cursor: pointer; }
             select.expert-input option { color: #0b1220; }
-            textarea.expert-input { resize: vertical; min-height: 90px; }
+            textarea.expert-input { resize: vertical; min-height: 70px; }
             .expert-modal__feedback {
                 font-size: 0.9rem;
                 font-weight: 600;
@@ -5087,13 +5178,14 @@
             .expert-modal__feedback.is-error { color: #f87171; }
             .expert-modal__submit {
                 width: 100%;
-                padding: 1rem;
+                padding: .75rem 1rem;
+                margin-top: .25rem;
                 border: none;
-                border-radius: 0.75rem;
+                border-radius: .6rem;
                 background: var(--primary, #0b84e3);
                 color: #fff;
                 font-weight: 900;
-                font-size: 0.95rem;
+                font-size: .9rem;
                 text-transform: uppercase;
                 letter-spacing: 0.03em;
                 cursor: pointer;
@@ -5109,12 +5201,31 @@
                 m.classList.add('open');
                 m.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
+                // Masque le feed "Demandes live" (bas-gauche) pour ne pas
+                // faire chevauchement avec le dialog ; restauré à la fermeture.
+                var dmd = document.getElementById('dmdLive');
+                if (dmd) { dmd.dataset.expertHidden = dmd.style.display === 'none' ? '0' : ''; dmd.style.display = 'none'; }
+                // Force le scroll du dialog en haut APRÈS que le navigateur
+                // ait eu l'occasion de faire son autofocus (double rAF pour
+                // traverser le layout + paint + focus).
+                var dlg = m.querySelector('.expert-modal__dialog');
+                if (dlg) {
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () { dlg.scrollTop = 0; });
+                    });
+                }
             }
             function closeExpertModal() {
                 var m = document.getElementById('expertModal');
                 m.classList.remove('open');
                 m.setAttribute('aria-hidden', 'true');
                 document.body.style.overflow = '';
+                // Restaure le feed "Demandes live" — sauf s'il avait déjà
+                // été masqué par l'utilisateur (bouton × du feed) avant
+                // l'ouverture du modal.
+                var dmd = document.getElementById('dmdLive');
+                if (dmd && dmd.dataset.expertHidden !== '0') { dmd.style.display = ''; }
+                if (dmd) { delete dmd.dataset.expertHidden; }
             }
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape') closeExpertModal();
@@ -6497,6 +6608,49 @@
     </script>
     @endif
 @endif
+{{-- Services popup — s'affiche 20s après chargement, une fois par session. --}}
+<div id="svcPopupOverlay" aria-hidden="true" style="position:fixed; inset:0; background:rgba(15,23,42,.72); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .25s ease;">
+    <div role="dialog" aria-modal="true" aria-label="Services NADO"
+         style="position:relative; width:100%; max-width:720px; background:#fff; border-radius:20px; padding:36px 20px 20px; box-shadow:0 30px 60px -20px rgba(0,0,0,.5); transform:scale(.94); transition:transform .25s ease;">
+        <button type="button" id="svcPopupClose" aria-label="Fermer"
+                style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:50%; border:0; background:#f1f5f9; color:#0f172a; font-size:20px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+        @include('partials.banners-slider')
+    </div>
+</div>
+<script>
+(function () {
+    var SEEN_KEY = 'nado_svc_popup_seen';
+    try { if (sessionStorage.getItem(SEEN_KEY)) return; } catch (_) {}
+
+    var overlay = document.getElementById('svcPopupOverlay');
+    if (!overlay) return;
+    var dialog  = overlay.querySelector('[role="dialog"]');
+
+    function open() {
+        overlay.style.display = 'flex';
+        // Force reflow then animate in.
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        if (dialog) dialog.style.transform = 'scale(1)';
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function close() {
+        overlay.style.opacity = '0';
+        if (dialog) dialog.style.transform = 'scale(.94)';
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        try { sessionStorage.setItem(SEEN_KEY, '1'); } catch (_) {}
+        setTimeout(function () { overlay.style.display = 'none'; }, 260);
+    }
+
+    setTimeout(open, 20000);
+
+    document.getElementById('svcPopupClose').addEventListener('click', close);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.getAttribute('aria-hidden') === 'false') close(); });
+})();
+</script>
 {{-- Nado Radio mini-player is injected site-wide by InjectRadioMiniPlayer middleware --}}
 </body>
 

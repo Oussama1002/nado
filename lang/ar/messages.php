@@ -13,6 +13,7 @@ return [
 
     'nav' => [
         'buy'             => 'شراء',
+        'prices'          => 'الأسعار',
         'sell'            => 'بيع',
         'auction'         => 'المزاد',
         'tradein'         => 'استبدال',
@@ -54,6 +55,24 @@ return [
 
     // Section headings keep their two-tone spans, so they are rendered with {!! !!}.
     'home' => [
+        // شريط "خدماتنا" — بطاقات مصغّرة مرتبطة بسجلّات Publications.
+        'services_heading'         => '<span class="text-primary">خدماتنا</span>',
+        'services_demandes_title'  => 'طلب سيارة',
+        'services_demandes_desc'   => 'أخبرونا عن السيارة التي تبحثون عنها، سيتصل بكم البائعون.',
+        'services_demandes_cta'    => 'نشر طلبي',
+        'services_estim_title'     => 'تقدير مجاني',
+        'services_estim_desc'      => 'السعر الحقيقي في دقيقتين.',
+        'services_estim_cta'       => 'تقدير',
+        'services_finance_title'   => 'التمويل',
+        'services_finance_desc'    => 'محاكاة قرض سيارتك في دقائق.',
+        'services_finance_cta'     => 'محاكاة',
+        'services_legal_title'     => 'التحقق القانوني',
+        'services_legal_desc'      => 'لا توجد معارضة NARSA؟',
+        'services_legal_cta'       => 'تحقق',
+        'services_ae_title'        => 'مزادات السيارات للمحترفين',
+        'services_ae_desc'         => 'بيع بالمزاد مخصص لمحترفي قطاع السيارات.',
+        'services_ae_cta'          => 'الولوج إلى المزادات',
+
         'vehicles_heading'     => 'أحدث <span class="text-primary">سيارات</span> <span class="text-secondary">نادو</span>',
         'story_heading'        => '<span class="nado-b">نادو</span><span class="nado-y">.ما</span> على مواقع التواصل: لا تفوّت شيئًا !',
         'certified_heading'    => 'آخر <span class="text-primary">الإعلانات</span> <span class="text-secondary">المعتمدة</span>',
@@ -80,6 +99,12 @@ return [
     ],
 
     'expert' => [
+        // لافتة ترويجية على الصفحة الرئيسية (بين الشعارات وآخر السيارات).
+        'promo_badge' => 'مميز',
+        'promo_title' => 'خبير معكم في 24 ساعة.',
+        'promo_desc'  => 'فحص • تفاوض • إجراءات.',
+        'promo_cta'   => 'أريد خبيراً',
+
         'form_btn' => 'استمارة الاتصال',
         'title'    => 'هل تحتاج <span class="text-primary">خبير نادو</span> ؟',
         'subtitle' => 'اترك معلوماتك وسيتواصل معك أحد خبرائنا قريبًا.',
@@ -501,6 +526,20 @@ return [
         'live_seeking'    => 'يبحث عن',
         'live_in'         => 'في',
         'live_view'       => 'عرض الطلب',
+
+        // Popup « لا توجد نتيجة » على /achat → اقتراح نشر طلب.
+        'noresult_popup_title' => "لم نجد سيارة تناسب بحثكم؟",
+        'noresult_popup_desc'  => "انشروا طلبكم في 30 ثانية. سيتصل بكم البائعون بمجرد توفر سيارة تناسب معاييركم.",
+        'noresult_popup_cta'   => "نشر طلبي",
+        'noresult_popup_skip'  => "لا شكراً",
+    ],
+
+    'autoenchere' => [
+        'popup_badge' => 'Auto-Enchère',
+        'popup_title' => 'هل أنتم محترفون في قطاع السيارات؟',
+        'popup_desc'  => 'انضموا إلى منصتنا للمحترفين: جلسات مزادات، سيارات موثقة، أسعار المحترفين. الولوج عند الطلب.',
+        'popup_cta'   => 'اكتشفوا',
+        'popup_skip'  => 'لست مهتماً',
     ],
 
     'chat' => [
@@ -676,6 +715,9 @@ return [
         'prev'  => 'السابق',
         'next'  => 'التالي',
         'seek'  => 'الموضع',
+        // فقاعة ترويجية بجوار مشغّل الراديو المصغّر.
+        'tip_bubble_text' => '🎧 دوّزوا الوقت ديالكم فالموسيقى مع NADO Radio وانتوما كتقلّبوا على السيارة ديالكم !',
+        'tip_bubble_cta'  => 'استمعوا',
     ],
 
     'dashboard' => [

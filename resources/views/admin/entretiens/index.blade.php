@@ -5,11 +5,6 @@
 @section('content')
 <div id="main-content">
 <div class="page-heading">
-@if(session('success'))
-    <div class="bg-green-100 text-green-800 p-4 mb-6 rounded border border-green-300 shadow-sm">
-        {{ session('success') }}
-    </div>
-@endif
 
 @if($errors->any())
     <div class="bg-red-100 text-red-800 p-4 mb-6 rounded border border-red-300 shadow-sm">

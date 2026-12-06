@@ -2181,6 +2181,9 @@
 
                     <div class="nv-desktop-menu">
                         <a href="{{ route('achat.index') }}" class="nv-nav-link">{{ __('messages.nav.buy') }}</a>
+                        @if(feature_on('argus.enabled'))
+                            <a href="{{ route('argus.index') }}" class="nv-nav-link">{{ __('messages.nav.prices') }}</a>
+                        @endif
                         <a href="{{ route('vente.form') }}" class="nv-nav-link">{{ __('messages.nav.sell') }}</a>
                         <a href="{{ route('nadoautoenchere.prelogin') }}" class="nv-nav-link nv-highlight-link">{{ __('messages.nav.auction') }}</a>
                         <a href="{{ route('reprise.form') }}" class="nv-nav-link">{{ __('messages.nav.tradein') }}</a>
@@ -2243,6 +2246,9 @@
                 </div>
                 <div class="nv-drawer-links">
                     <a href="{{ route('achat.index') }}">{{ __('messages.nav.buy') }}</a>
+                    @if(feature_on('argus.enabled'))
+                        <a href="{{ route('argus.index') }}">{{ __('messages.nav.prices') }}</a>
+                    @endif
                     <a href="{{ route('vente.form') }}">{{ __('messages.nav.sell') }}</a>
                     <a href="{{ route('nadoautoenchere.prelogin') }}">{{ __('messages.nav.auction') }}</a>
                     <a href="{{ route('reprise.form') }}">{{ __('messages.nav.tradein') }}</a>
@@ -3002,9 +3008,6 @@
                                 <div class="spec-item"><span>{{ __('messages.detail.spec_power') }}</span><strong>{{ $annonce->cv ?? 'N/A' }}</strong></div>
                                 <div class="spec-item">
                                     <span>{{ __('messages.detail.spec_gearbox') }}</span><strong>{{ $boxRaw ? $boxLabel : 'N/A' }}</strong>
-                                </div>
-                                <div class="spec-item">
-                                    <span>{{ __('messages.detail.spec_carnet') }}</span><strong>{{ ($annonce->carnet_entretien ?? false) ? __('messages.detail.spec_carnet_yes') : __('messages.detail.spec_carnet_no') }}</strong>
                                 </div>
                             </div>
                         </div>

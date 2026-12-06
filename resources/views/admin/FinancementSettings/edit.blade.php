@@ -4,9 +4,6 @@
 <div class="container max-w-lg mx-auto p-6 bg-white rounded shadow-md">
     <h1 class="text-xl font-bold mb-4">Modifier les paramètres de financement</h1>
 
-    @if(session('success'))
-        <div class="bg-green-100 text-green-700 p-3 rounded mb-4">{{ session('success') }}</div>
-    @endif
 
     <form method="POST" action="{{ route('admin.financement_settings.update') }}">
         @csrf

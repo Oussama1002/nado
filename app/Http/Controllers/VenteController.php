@@ -79,6 +79,48 @@ class VenteController extends Controller
             }
         }
 
+        // Argus estimation handshake — a signed token carries a {brand,
+        // model, year, km, city, price} payload with a 15 min TTL so the
+        // estimator can hand over its result without exposing raw data
+        // in the URL.
+        if (! $prefill && request()->filled('prefill')) {
+            try {
+                $payload = json_decode(
+                    \Illuminate\Support\Facades\Crypt::decryptString((string) request('prefill')),
+                    true, 16, JSON_THROW_ON_ERROR
+                );
+                if (is_array($payload)
+                    && (int) ($payload['exp'] ?? 0) > time()
+                    && ! empty($payload['brand_id'])
+                    && ! empty($payload['model_id'])
+                ) {
+                    $brand = Brand::find($payload['brand_id']);
+                    $model = Modele::find($payload['model_id']);
+                    if ($brand && $model) {
+                        $prefill = [
+                            'mark'      => $brand->name,
+                            'modele'    => $model->name,
+                            'year'      => $payload['year']    ?? null,
+                            'km'        => $payload['km']      ?? null,
+                            'prix'      => $payload['price']   ?? null,
+                            'city'      => $payload['city']    ?? null,
+                            'carburant' => null,
+                            'box'       => null,
+                            'cv'        => null,
+                            'etat'      => null,
+                            'origine'   => null,
+                            'photos'    => [],
+                            // source flag — the vente modal can show a small
+                            // "pré-rempli depuis Argus" badge if it wants.
+                            '_source'   => 'argus',
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Bad or expired token → ignore silently, serve the blank form.
+            }
+        }
+
         return view('vente.vente', compact('brands', 'city', 'prefill'));
      }
 

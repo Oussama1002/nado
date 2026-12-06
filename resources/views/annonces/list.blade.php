@@ -1087,29 +1087,6 @@
                         <a href="{{ route('achat.index') }}" class="pp-af-clear">{{ __('messages.catalog.clear_all') }}</a>
                     @endif
 
-                    @if(feature_on('discovery.saved_searches'))
-                        @php
-                            $ssParams = collect(request()->only(['marque','modele','carburant','box','ville','annee_min','annee_max','annee','bodywork','prix','km','mensualite_max']))
-                                ->filter(fn($v) => $v !== null && $v !== '');
-                        @endphp
-                        @auth('client')
-                            <form action="{{ route('saved-searches.store') }}" method="POST" style="display:inline;">
-                                @csrf
-                                @foreach($ssParams as $k => $v)
-                                    <input type="hidden" name="{{ $k }}" value="{{ $v }}">
-                                @endforeach
-                                <button type="submit" class="pp-save-search">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
-                                    {{ __('messages.discovery.save_search') }}
-                                </button>
-                            </form>
-                        @else
-                            <a href="{{ route('client.login') }}?redirect={{ urlencode(request()->fullUrl()) }}" class="pp-save-search">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
-                                {{ __('messages.discovery.save_search') }}
-                            </a>
-                        @endauth
-                    @endif
                 </div>
 
                 {{-- All results are sold / non-disponible → show the demande card above the grid --}}
@@ -1313,29 +1290,27 @@
                             </div>
                         </a>
 
-                        {{-- Promo insert every 4th card --}}
+                        {{--
+                            Bannière service rotative (24 h) à la place de l'ancien
+                            promo "Label Confiance / Expertise 110 points".
+                            Insérée tous les 4 cards. Wrapper avec grid-column:1/-1
+                            pour qu'elle traverse toute la largeur de la grille
+                            (même comportement que l'ancien .pp-promo).
+                            `slot` est un identifiant fixe pour cohérence visuelle
+                            à chaque passage de la boucle le même jour.
+                        --}}
                         @if (($index + 1) % 4 === 0)
-                            <div class="pp-promo">
-                                <div style="flex: 1;">
-                                    <div class="pp-promo-eyebrow">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FDD817" stroke-width="2">
-                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                                        </svg>
-                                        <span>{{ __('messages.catalog.trust_label') }}</span>
-                                    </div>
-                                    <h2>{!! __('messages.catalog.expertise_heading') !!}</h2>
-                                    <p class="pp-promo-body">{{ __('messages.catalog.expertise_body') }}</p>
-                                    <button class="pp-promo-cta" onclick="window.location.href='{{ route('about.index') }}'">
-                                        {{ __('messages.catalog.expertise_cta') }}
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                                        </svg>
-                                    </button>
+                            {{--
+                                Slider "services" multi-couleurs (démandes, estim,
+                                finance, legal, auto-enchère). Remplace l'ancienne
+                                bannière estimation isolée : une seule insertion
+                                suffit, le slider cycle lui-même entre les 5.
+                            --}}
+                            @if ($index + 1 === 4)
+                                <div style="grid-column: 1 / -1; min-width: 0; overflow: hidden;">
+                                    @include('partials.banners-slider')
                                 </div>
-                                <div class="pp-promo-img-wrap">
-                                    <img src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=800&q=80" alt="Expertise NADO">
-                                </div>
-                            </div>
+                            @endif
                         @endif
 
                         {{-- Publication banners --}}
@@ -1716,3 +1691,6 @@ function run() {
 })(); // end init()
 </script>
 @endsection
+{{-- Popup "Publier une demande" est maintenant injecté par InjectPopupDemandes
+     (middleware) — déclenché 30 s après chargement sur / et /achat, plus de
+     condition count===0 inline ici. --}}

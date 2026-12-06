@@ -456,12 +456,15 @@
                                                             <div class="col-12 col-md-6 my-2">
     <div class="form-group col">
         <label for="matricule">Matricule</label>
-        <input type="text" 
-               id="matricule" 
-               name="matricule" 
+        <input type="text"
+               id="matricule"
+               name="matricule"
                class="form-control @error('matricule') is-invalid @enderror"
                placeholder="ex: 71134-H-6"
-               value="{{ old('matricule', $ads->matricule) }}" @required($req)>
+               value="{{ old('matricule', $ads->matricule) }}">
+        <div id="matricule-live-error" class="invalid-feedback" style="display:none;">
+            Ce matricule est déjà utilisé par une autre annonce.
+        </div>
         @error('matricule')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -470,25 +473,67 @@
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const matriculeInput = document.getElementById("matricule");
+    const liveError      = document.getElementById("matricule-live-error");
+    const form           = matriculeInput.closest("form");
+    const ignoreId       = {{ (int) ($ads->id ?? 0) }};
+    const checkUrl       = @json(route('admin.annonces.checkMatricule'));
+    const csrf           = @json(csrf_token());
+    let   debounce       = null;
+    let   lastChecked    = null;
 
-    matriculeInput.addEventListener("input", function (e) {
-        let value = matriculeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); // uniquement lettres/chiffres
+    function setInvalid(msg) {
+        matriculeInput.classList.add("is-invalid");
+        liveError.textContent = msg;
+        liveError.style.display = "block";
+    }
+    function clearInvalid() {
+        matriculeInput.classList.remove("is-invalid");
+        liveError.style.display = "none";
+    }
 
-        // Format: 00000-X-00
+    matriculeInput.addEventListener("input", function () {
+        let value = matriculeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
         let formatted = "";
-
-        if (value.length > 0) {
-            formatted += value.substring(0, 5); // 5 chiffres
-        }
-        if (value.length > 5) {
-            formatted += "-" + value.substring(5, 6); // 1 lettre
-        }
-        if (value.length > 6) {
-            formatted += "-" + value.substring(6, 8); // 2 chiffres
-        }
-
+        if (value.length > 0)  formatted += value.substring(0, 5);
+        if (value.length > 5)  formatted += "-" + value.substring(5, 6);
+        if (value.length > 6)  formatted += "-" + value.substring(6, 8);
         matriculeInput.value = formatted;
+        clearInvalid();
+
+        clearTimeout(debounce);
+        const current = formatted;
+        if (!current) return;
+        debounce = setTimeout(() => probe(current), 350);
     });
+
+    async function probe(mat) {
+        try {
+            const url = checkUrl + "?matricule=" + encodeURIComponent(mat) + "&ignore_id=" + ignoreId;
+            const res = await fetch(url, { headers: { "Accept": "application/json", "X-CSRF-TOKEN": csrf } });
+            if (!res.ok) return;
+            const data = await res.json();
+            lastChecked = { mat, taken: !!data.taken };
+            if (data.taken && matriculeInput.value === mat) {
+                setInvalid("Ce matricule est déjà utilisé par une autre annonce.");
+            }
+        } catch (_) { /* network blip — let server-side validation catch it */ }
+    }
+
+    if (form) {
+        form.addEventListener("submit", async function (e) {
+            const mat = matriculeInput.value.trim();
+            if (!mat) return; // matricule optional
+            if (lastChecked && lastChecked.mat === mat && !lastChecked.taken) return;
+            e.preventDefault();
+            await probe(mat);
+            if (lastChecked && lastChecked.taken) {
+                matriculeInput.scrollIntoView({ behavior: "smooth", block: "center" });
+                matriculeInput.focus();
+                return;
+            }
+            form.submit();
+        });
+    }
 });
 </script>
                                     <div class="col-12 d-flex justify-content-center">

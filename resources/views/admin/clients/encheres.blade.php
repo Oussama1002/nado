@@ -7,9 +7,6 @@
         <a href="{{ route('admin.export', 'enchere-clients') }}" class="btn btn-success"><i class="bi bi-file-earmark-excel"></i> Export Excel</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     <table class="table table-bordered">
         <thead>
@@ -27,6 +24,23 @@
             </tr>
         </thead>
         <tbody>
+            @if(($role ?? null) !== 'acheteur')
+            <tr style="background:#fff7ed;">
+                <td><span class="badge" style="background:#0f172a;color:#fff;">NADO</span></td>
+                <td><strong>NADO.ma</strong></td>
+                <td>NADO</td>
+                <td>contact@nado.ma</td>
+                <td>07 70 08 00 09</td>
+                <td><span class="badge" style="background:#F37021;color:#fff;">Vendeur</span></td>
+                <td><span class="badge" style="background:#16a34a;color:#fff;">Validé</span></td>
+                <td class="text-center">
+                    <span class="badge bg-primary">∞</span>
+                    <div class="mt-1"><small class="text-muted">Illimité</small></div>
+                </td>
+                <td>—</td>
+                <td><span class="text-muted small">Compte officiel</span></td>
+            </tr>
+            @endif
             @forelse ($clients as $client)
                 <tr>
                     <td>{{ $client->id }}</td>

@@ -259,6 +259,20 @@
         .page-heading h3 { margin: 4px 0 2px; }
         .page-title p, .text-subtitle { color: var(--nd-text-muted); }
 
+        /* Admin pages use .container inside #main — but #main already carries
+           the sidebar offset and padding. Bootstrap's max-width + auto margins
+           then center content and push wide tables off to the side. Let the
+           container fill the available space. */
+        #main.layout-navbar > .container,
+        #main.layout-navbar .container { max-width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; }
+        /* Wide admin tables get a horizontal scroll inside their own box, so
+           they can't push the whole page sideways. */
+        #main.layout-navbar .table-bordered,
+        #main.layout-navbar .table { display: block; width: 100%; overflow-x: auto; }
+        #main.layout-navbar .table > thead,
+        #main.layout-navbar .table > tbody,
+        #main.layout-navbar .table > tfoot { display: table; width: 100%; table-layout: auto; }
+
         /* ─── Dropdowns / modals ─── */
         .dropdown-menu {
             border: 1px solid var(--nd-border) !important;

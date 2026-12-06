@@ -8,7 +8,6 @@
     </a>
 </div>
 
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 
 <div class="page-content">
 <div class="row">

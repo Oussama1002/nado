@@ -1,347 +1,652 @@
-# Argus NADO — « La Côte Auto du Maroc »
+# Argus Nado — Implementation Spec
 
-**Feature spec + implementation instructions for the developing agent.**
-Status: proposed / not started. Owner: NADO (autoenchere.ma).
-Read `AGENTS.md` at the repo root first — this document assumes its conventions and gotchas.
+**Status:** ready for implementation
+**Owner:** TBD
+**Depends on:** `App\Services\Valuation\*` (already built), `price_history` table (already migrated)
+**Domain:** nado.ma (FR primary, AR mirror)
 
----
-
-## 0. TL;DR for the agent
-
-Build a **public used-car price index** ("la côte") generated automatically from the
-site's own `annonces` data, published as **programmatic-SEO pages** (one per
-brand / model / year / city). The goal is **organic search traffic** that funnels
-back into the existing Achat (listings) and Vente (sell) funnels.
-
-The build has four parts, in order:
-
-1. **Aggregation engine** — a scheduled command that rolls `annonces` up into a
-   pre-computed `price_stats` table.
-2. **Public pages** — 3 levels of standalone Blade pages (hub → brand → model),
-   bilingual FR/AR, reading only from `price_stats` (never crunching live).
-3. **SEO plumbing** — XML sitemap(s), JSON-LD structured data, meta/OG tags,
-   internal cross-links to/from detail pages.
-4. **Integration touchpoints** — a "vs la côte" badge on the car detail page and a
-   standalone `/estimation` entry that reuses the same stats.
-
-**Do NOT start coding before Phase 0 (data audit).** The whole feature's viability
-depends on data density. See §2.
+This spec is intentionally self-contained. An agent should be able to read only this file + `AGENTS.md` and ship. Where behavior is ambiguous, follow the **Decisions** box in each section — do not re-litigate.
 
 ---
 
-## 1. Why this exists (context, don't skip)
+## 0. Why we're building this
 
-- Morocco has **no trusted used-car price reference** (France has *l'Argus*). NADO
-  already owns the raw data — every `annonces` row is a real market data point.
-- **Programmatic SEO**: one template × thousands of DB-driven combinations =
-  thousands of pages, each targeting a real high-volume query
-  (`"prix dacia logan 2018 maroc"`, `"côte golf 7 occasion"`, …).
-- The payoff compounds: more listings → more/denser pages → more traffic →
-  more listings. It is a long-horizon asset (weeks-to-months to rank), not a quick spike.
+Moroccan buyers and sellers have no trusted public price reference for used cars. Argus Nado becomes that reference: a free, SEO-indexed section of nado.ma that tells anyone what any car model should cost, powered by live Nado listings and the existing `VehicleValuationService` engine.
 
-**Success metric:** indexed côte pages ranking and sending organic sessions that
-click through to Achat listings. Secondary: sell-side leads from `/estimation`.
+**Business goals**
+1. Rank #1 on Google for "prix {modèle} occasion Maroc" long-tail queries.
+2. Feed the vente funnel: estimator → pre-filled listing.
+3. Give pros a reason to upgrade (Pro insights behind plan).
 
----
-
-## 2. Phase 0 — Data audit (DO THIS FIRST, gate the whole build)
-
-Before writing any schema, measure the real data. The feature only works where
-there are enough comparable listings to produce a *credible* price.
-
-Run (locally — see `AGENTS.md` §2 for the `.env` prod-cred swap, or ask the user to
-run on prod via tinker). Remember: **do not blanket-`php artisan migrate`**.
-
-Measure, per the active-listing definition in §3.1:
-- Total active listings.
-- Distinct (brand, model) pairs, and how many listings each has.
-- Distribution of listings per (brand, model, year) and per (brand, model, year, city).
-- How many rows store `mark`/`modele` as **IDs** vs **names** (see gotcha §3.2).
-- `prix` sanity: count of 0 / null / absurd values (outliers to exclude).
-
-**Decision rule (pick the finest level with enough density):**
-- A published price cell needs **≥ 5 listings** (tune after the audit). Below that,
-  roll up (see §4.3). Never publish a price computed from 1–2 listings.
-- If city-level cells are almost all thin → **launch national-level first**
-  (`/cote-auto/{brand}/{model}` with a per-year table, no city breakdown), and add
-  city pages later once volume grows.
-
-Report the numbers back to the user and confirm the launch level before Phase 1.
+**Non-goals (for v1)**
+- No user accounts required — Argus is 100 % public.
+- No trim-level breakdown in v1 (model + year + km bands only).
+- No regional pages in v1 beyond the city-breakdown tile on the model page.
+- No external price feeds — pure Nado data.
 
 ---
 
-## 3. Data model & domain facts (verified against the code)
+## 1. Architecture at a glance
 
-### 3.1 What counts as an "active" listing
-Match the existing public queries (`FrontController`, `BuyController`):
+```
+┌────────────────────────────────────────────────────────────┐
+│  Public pages  (Blade + inline CSS/JS per project rules)   │
+│  /argus · /argus/{brand} · /argus/{brand}/{model}          │
+│  /argus/estimation (3-step wizard)                         │
+└────────────────┬───────────────────────────────────────────┘
+                 │
+                 ▼
+┌────────────────────────────────────────────────────────────┐
+│  ArgusController          (thin — view composition)        │
+│  ArgusEstimationController (wizard + estimate endpoint)    │
+└────────┬────────────────────────┬──────────────────────────┘
+         │                        │
+         ▼                        ▼
+┌─────────────────────┐    ┌──────────────────────────────┐
+│ ArgusAggregator     │    │ VehicleValuationService      │
+│  (NEW service)      │    │  (EXISTING, reuse as-is)     │
+│  medians, bands,    │    │  returns detailed valuation  │
+│  trend, by-ville    │    │  via calculate(...)          │
+└────────┬────────────┘    └──────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────┐
+│ MySQL                                   │
+│  annonces · price_history ·             │
+│  argus_snapshots (NEW, 1 new migration) │
+└─────────────────────────────────────────┘
+
+Nightly cron: argus:refresh  →  recomputes top-N models, writes snapshots,
+                                primes cache, regenerates sitemap-argus.xml
+```
+
+**Design principles**
+- **Thin controllers, fat services.** All aggregation lives in `ArgusAggregator`.
+- **Everything cacheable.** Model-page SQL fires at most once per hour per (brand, model).
+- **Pure-function valuation.** The estimator endpoint is stateless, no DB writes.
+- **Feature-flagged.** `argus.enabled` kill-switch routes 404 and hides nav.
+- **Follow the project style**: inline CSS/JS in Blade, no new `public/` assets (avoids the separate-docroot copy — see AGENTS.md §4.2).
+
+---
+
+## 2. Routes
+
+Add to `routes/web.php` under a `feature:argus.enabled` middleware group:
+
 ```php
-Annonces::where('active', 1)->where('status', 'disponible')
+Route::middleware('feature:argus.enabled')->group(function () {
+    Route::get('/argus', [ArgusController::class, 'index'])->name('argus.index');
+    Route::get('/argus/estimation', [ArgusEstimationController::class, 'show'])->name('argus.estimation');
+    Route::post('/argus/estimation/compute', [ArgusEstimationController::class, 'compute'])
+        ->middleware('throttle:30,1')->name('argus.estimation.compute');
+
+    Route::get('/argus/quick-estimate', [ArgusController::class, 'quickEstimate'])
+        ->middleware('throttle:60,1')->name('argus.quick');
+
+    Route::get('/argus/{brand}', [ArgusController::class, 'brand'])->name('argus.brand');
+    Route::get('/argus/{brand}/{model}', [ArgusController::class, 'model'])->name('argus.model');
+    Route::get('/argus/{brand}/{model}/{year}', [ArgusController::class, 'modelYear'])
+        ->where('year', '[0-9]{4}')->name('argus.model.year');
+
+    Route::get('/argus/comparer', [ArgusController::class, 'compare'])->name('argus.compare');
+});
 ```
-Use exactly this. Do not invent a new "active" definition.
 
-### 3.2 ⚠️ CRITICAL gotcha: `mark` / `modele` are IDs **or** names
-`annonces.mark` and `annonces.modele` hold **brand/model IDs** (FK to `Brand` /
-`Modele`) on newer rows, but **names** on older migrated rows. The current
-`BuyController@index` even filters `mark` as a *name* (`UPPER(mark) = ?`).
+**Slug handling:** `{brand}` and `{model}` are kebab-case slugs computed from `Brand::name` / `Modele::name` with `Str::slug($name)`. Resolve inside the controller (do NOT rely on route-model-binding because names are not slugs in the DB). On miss → 404. If the brand is correct but the model is unknown, redirect to `/argus/{brand}` with a flash message.
 
-The aggregation MUST normalize both into a canonical **brand_id + model_id**:
-- If the value is numeric and exists in `brands` / `models` → treat as ID.
-- Else treat as a name and resolve case-insensitively against `brands.name` /
-  `models.name`; cache a name→id map. Log and skip rows that resolve to neither.
-
-Aggregate on the resolved IDs so new and migrated rows merge into the same cell.
-Store the canonical brand/model **name + slug** (`Str::slug($brand->name)`) in
-`price_stats` for URL building and display.
-
-### 3.3 Relevant `annonces` columns
-| Column | Meaning | Notes |
-|---|---|---|
-| `prix` | asking price (dh) | exclude 0/null/outliers (§4.2) |
-| `mark` | brand (ID or name) | normalize, §3.2 |
-| `modele` | model (ID or name) | normalize, §3.2 |
-| `year` | model year | bucket/validate (reject absurd years) |
-| `km` | mileage | optional secondary dimension (km bands) |
-| `city` | city **name** (not an ID) | normalize casing/spelling; map variants |
-| `carburant` | fuel | optional facet |
-| `active`, `status` | visibility | §3.1 |
-
-Models: `App\Models\Brand` (`name`, `modeles()`), `App\Models\Modele`
-(table **`models`**, `name`, `brand_id`), `App\Models\Annonces`
-(`brand()` → `mark`→`id`, `modeleRelation()` → `modele`→`id`).
-
-### 3.4 New table: `price_stats`
-One row per published cell, at whatever granularity the audit allows. Suggested
-migration (use the project's dated filename style; guard with
-`Schema::hasColumn`/`hasTable` for idempotency; run with
-`php artisan migrate --path=…` per `AGENTS.md`):
-
-```
-price_stats
-  id
-  brand_id            (FK, indexed)
-  brand_name          (denormalized, for display)
-  brand_slug          (indexed)
-  model_id            (FK nullable, indexed)
-  model_name
-  model_slug          (indexed)
-  year                (nullable → national/all-year rollups)
-  city                (nullable → national rollup; store name + a slug)
-  city_slug           (nullable, indexed)
-  sample_count        (int)   -- how many listings backed this number
-  price_median        (int)
-  price_p25           (int)
-  price_p75           (int)
-  price_min           (int)
-  price_max           (int)
-  km_median           (int nullable)
-  trend_pct           (decimal nullable)  -- vs previous snapshot, §4.4
-  level               (enum/string: 'model' | 'model_year' | 'model_year_city')
-  computed_at         (timestamp)
-  UNIQUE (brand_slug, model_slug, year, city_slug, level)
-  INDEX (brand_slug, model_slug)
-```
-Keep it a **rebuildable cache**: the command truncates/upserts it. It is not a
-source of truth, so it is safe to drop and regenerate.
+**Query string knobs** on `/argus/{brand}/{model}`:
+- `?year=2019` → scrolls to that row in the table
+- `?ville=casablanca` → shades the ville tile
+- `?km=85000` → pre-fills the quick estimator
 
 ---
 
-## 4. Phase 1 — Aggregation engine
+## 3. Data model
 
-### 4.1 The command
-`App\Console\Commands\BuildPriceStats` (`php artisan nado:build-price-stats`).
-New class in an existing PSR-4 namespace → **no `composer dump-autoload`** needed
-(and it hangs — see `AGENTS.md`). Register it on a schedule in
-`app/Console/Kernel.php` (nightly, e.g. `->dailyAt('04:00')`).
+### 3.1 New migration
 
-Flow:
-1. Load the brand/model name→id maps (§3.2).
-2. Stream active listings (chunk; the table can be large) and group into
-   canonical cells.
-3. Within each cell, clean then compute stats (§4.2).
-4. Compute rollups so no publishable page is thin (§4.3).
-5. Compute trend vs the previous run (§4.4).
-6. Upsert into `price_stats`, stamp `computed_at`, remove cells that fell below
-   threshold this run.
-7. Invalidate any page cache for côte pages (and purge LiteSpeed on prod — §6.3).
+`database/migrations/2026_12_05_000001_create_argus_snapshots_table.php`
 
-### 4.2 Price cleaning (do this, or the numbers lie)
-Per cell, before computing:
-- Drop `prix` ≤ a floor (e.g. < 5 000 dh) and null/0.
-- Drop obvious outliers: compute p25/p75, then exclude values outside
-  `[p25 − 1.5·IQR, p75 + 1.5·IQR]` (IQR filter). Recompute median on the cleaned set.
-- Validate `year` (e.g. 1990 … current+1); drop the rest.
-- Require `sample_count ≥ threshold` (from §2) to publish the cell.
-
-Publish the **median** as the headline price and **p25–p75** as "fourchette
-habituelle". Never publish mean (skews on luxury outliers).
-
-### 4.3 Rollup fallback (prevents empty/embarrassing pages)
-For each (brand, model), build the finest cells that pass the threshold, and fall
-back upward when a cell is too thin:
-```
-model + year + city   (level = model_year_city)   ← if dense enough
-        ↓ fallback
-model + year           (level = model_year)
-        ↓ fallback
-model (all years)      (level = model)
-```
-A model-level page always shows the per-year table using whatever levels passed;
-a year with too few listings shows "pas assez de données" for that row rather than
-a fake number. A city page only exists when its cells pass.
-
-### 4.4 Trend
-Keep the previous run's median per cell (either a `price_stats_history` table or a
-`previous_median` column snapshotted before upsert). `trend_pct = (new − old)/old`.
-Display as ↑/↓ X% "sur les 90 derniers jours" (word it by snapshot cadence).
-Suppress trend when the prior sample was thin.
-
----
-
-## 5. Phase 2 — Public pages
-
-### 5.1 Routes (add to `routes/web.php`, dotted names)
 ```php
-Route::get('/cote-auto', [CoteAutoController::class, 'index'])->name('cote.index');
-Route::get('/cote-auto/{brand}', [CoteAutoController::class, 'brand'])->name('cote.brand');
-Route::get('/cote-auto/{brand}/{model}', [CoteAutoController::class, 'model'])->name('cote.model');
-// Optional city level, only if the audit supports it:
-Route::get('/cote-auto/{brand}/{model}/{city}', [CoteAutoController::class, 'city'])->name('cote.city');
+Schema::create('argus_snapshots', function (Blueprint $table) {
+    $table->id();
+    $table->string('brand_slug', 80)->index();
+    $table->string('model_slug', 120);
+    $table->unsignedSmallInteger('year')->nullable()->comment('NULL = all years');
+    $table->string('city_slug', 80)->nullable()->comment('NULL = national');
+    $table->unsignedInteger('listings_count');
+    $table->decimal('price_median', 12, 2)->nullable();
+    $table->decimal('price_p25', 12, 2)->nullable();
+    $table->decimal('price_p75', 12, 2)->nullable();
+    $table->decimal('km_median', 10, 0)->nullable();
+    $table->timestamp('snapshot_at')->index();
+    $table->timestamps();
+
+    $table->index(['brand_slug', 'model_slug', 'year', 'city_slug', 'snapshot_at'], 'argus_lookup');
+});
 ```
-`{brand}`/`{model}`/`{city}` are **slugs**, resolved against `price_stats`
-(`brand_slug`, …). 404 (real 404, so Google doesn't index empties) when no stats row
-matches. Note `route:list` is broken project-wide — verify names via
-`app('router')->has('cote.model')` in tinker (`AGENTS.md`).
 
-### 5.2 Controller
-`App\Http\Controllers\CoteAutoController`. Reads **only** `price_stats` (fast).
-- `index` — list brands that have published stats (with a representative avg).
-- `brand` — all models for the brand + headline median each; link to model pages.
-- `model` — the money page: headline median + fourchette, per-year table, per-city
-  table (if present), trend, `sample_count` ("basé sur N annonces"), and a CTA
-  button to the matching Achat listing query.
-- Cache each page (`Cache::remember`, keyed by slug+locale) for the day; the build
-  command busts it.
+- Idempotent (`Schema::hasTable` guard like other migrations in this repo).
+- Run in prod per AGENTS.md §2 with `--path=... --force`.
 
-### 5.3 Views (standalone pages — match the project)
-Standalone full HTML pages like financement/detail (own `<head>`, inline navbar,
-**inline CSS/JS**, no new `public/` assets — avoids the separate-docroot copy step,
-`AGENTS.md` §2 & §6).
-- **Always include `<meta name="viewport" …>`** (a missing one has broken mobile here before).
-- Bilingual: all strings via `__('messages.*')`, mirror every key in
-  `lang/fr/messages.php` **and** `lang/ar/messages.php`. Honor `<html dir="rtl">`
-  for Arabic; any inline chart/marquee must handle RTL (see `AGENTS.md` §4.3).
-- **Navbar is duplicated** — reuse the closest existing inline navbar (financement's
-  is a good base) and add a "Côte Auto" link; if you add that nav link, add it to
-  all relevant navbar copies (`AGENTS.md` §4.1).
-- **Charts inline as SVG** (price-by-year curve). No chart library asset in
-  `public/`; build the SVG in Blade/JS inline.
+### 3.2 Reused tables (no changes)
 
-### 5.4 Page content checklist (so pages are not thin content)
-Each model page must carry real, unique value or Google ignores it:
-- Headline median + fourchette (p25–p75) in dh.
-- Per-year price table (+ inline SVG trend curve).
-- Per-city table where available.
-- `sample_count` transparency line ("Prix calculé sur N annonces NADO").
-- Trend indicator.
-- CTA: "Voir les N annonces de {model}" → Achat filtered query.
-- A short auto-generated but readable FR/AR paragraph (template with real numbers,
-  not keyword stuffing).
-- Internal links: to the brand page, to 3–4 sibling models.
+- `annonces` — source of listings. Filter: `status = 'approved'` (or whatever the current "visible" flag is — verify with `AnnoncesController@index`), `deleted_at IS NULL`.
+- `price_history` — trend chart data.
+- `brands`, `models` — taxonomy. **Watch out**: `annonces.mark` / `annonces.modele` hold **IDs** on new rows but **names** on legacy rows (AGENTS.md §4.5). The aggregator MUST handle both:
+  ```sql
+  WHERE (annonces.mark = :brand_id OR annonces.mark = :brand_name)
+    AND (annonces.modele = :model_id OR annonces.modele = :model_name)
+  ```
+- `villes` — city breakdown.
+- `settings` — feature flag + tuning knobs.
+- `owner_reviews`, `model_guides` — surfaced on the model page.
+
+### 3.3 Settings seeded (in `database/seeders/SettingsSeeder.php`)
+
+Add under group `argus`:
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `argus.enabled` | bool | `true` | Master kill-switch (routes 404 if off) |
+| `argus.min_listings_to_publish` | int | `10` | Below this, show "données insuffisantes" and `noindex` |
+| `argus.cache_ttl_minutes` | int | `60` | Hot-cache TTL |
+| `argus.show_pro_insights` | bool | `true` | Gate the Pro tile on Pro Plus |
+| `argus.snapshot_top_n` | int | `200` | Nightly job rebuilds top-N models |
+| `argus.price_band_pct` | int | `8` | +/- % around median for the "bonne affaire / cher" gauge |
+
+Add an entry in `SettingsController::GROUPS`:
+```php
+'argus' => ['label' => 'Argus Nado', 'icon' => 'bi-graph-up-arrow'],
+```
 
 ---
 
-## 6. Phase 3 — SEO plumbing (this is what actually earns the traffic)
+## 4. Services
 
-### 6.1 Sitemap
-Generate an XML sitemap (or a sitemap index + child sitemaps if > 50k URLs)
-covering every published côte URL, both locales. A command
-`php artisan nado:build-sitemap` run after the stats build, writing to a route
-(preferred, to dodge the separate-docroot copy) e.g. `/sitemap-cote.xml`, or a
-file that is also copied to `~/public_html` on deploy. Reference it from
-`robots.txt` and the main sitemap index. Include `<lastmod>` from `computed_at`.
+### 4.1 `App\Services\Argus\ArgusAggregator` (NEW)
 
-### 6.2 Structured data + meta
-- JSON-LD on model pages: `Product` / `AggregateOffer`
-  (`lowPrice`=p25, `highPrice`=p75, `priceCurrency`="MAD", `offerCount`=sample_count).
-- Unique `<title>` and `<meta name="description">` per page, built from real
-  numbers ("Prix d'une {model} d'occasion au Maroc : à partir de … dh").
-- `hreflang` FR/AR alternates. Canonical URLs. `og:` tags (reuse a real model
-  image if available via the `media` relation; `AGENTS.md` §4.5).
+Pure aggregator. No HTTP, no views. Every method returns an array suitable for a Blade partial.
 
-### 6.3 Caching / deploy notes
-- **Homepage and some pages are LiteSpeed page-cached** on prod. Côte pages are new,
-  but if you link them from the homepage, **purge LiteSpeed after deploy**
-  (`AGENTS.md` §2). After Blade changes on prod run `php artisan view:clear`.
-- Views are cached in prod — clear after deploy.
+```php
+namespace App\Services\Argus;
+
+class ArgusAggregator
+{
+    public function __construct(
+        private \App\Services\Valuation\VehicleValuationService $valuation,
+        private \App\Services\Valuation\ValuationBaseResolver $base
+    ) {}
+
+    /**
+     * Full model page payload.
+     * @return array{
+     *   brand: array{id, name, slug, logo},
+     *   model: array{id, name, slug},
+     *   headline: array{median, listings_count, sales_count_12m, updated_at},
+     *   by_year: array<int, array{year, median, p25, p75, count, km_median}>,
+     *   by_year_km_band: array<int, array<string, array{median, count}>>,  // km bands: lt30k / 30-60k / 60-100k / gt100k
+     *   trend_12m: array<int, array{month, median, count}>,
+     *   by_ville: array<int, array{city, median, count, delta_pct}>,
+     *   options_impact: array<int, array{key, label, pct}>,
+     *   similar_models: array<int, array{brand, model, median, count}>,
+     *   live_listings: array<int, Annonces>,
+     *   owner_reviews: array<int, OwnerReview>,
+     *   confidence: string, // HIGH|MEDIUM|LOW
+     * }
+     */
+    public function modelPage(int $brandId, int $modelId): array;
+
+    /** Just the headline + table — used by brand hub page cards. */
+    public function modelSummary(int $brandId, int $modelId): array;
+
+    /** Quick-estimate (sync, pure, sub-100ms). */
+    public function quickEstimate(int $brandId, int $modelId, int $year, int $km, ?string $city = null): array;
+
+    /** Returns N most-searched models for the /argus hub. Uses listings_count desc as a proxy. */
+    public function topModels(int $limit = 24): array;
+
+    /** For the brand page: all models of a brand with minimum listings. */
+    public function modelsOfBrand(int $brandId): array;
+
+    /** For the ville tile: nationwide median vs city median → delta %. */
+    public function cityBreakdown(int $brandId, int $modelId): array;
+}
+```
+
+**Caching strategy** (inside the service, not controllers):
+- `modelPage` → `Cache::remember("argus:v1:model:{$brandId}:{$modelId}", $ttl, ...)` with `$ttl = settings('argus.cache_ttl_minutes') * 60`.
+- `quickEstimate` is **not cached** — too many inputs; the valuation engine is pure and fast.
+- Flush keys from `Setting::saved()` observer when any `argus.*` changes.
+- Flush keys from a `Annonces::saved()` observer, but ONLY for the touched model (narrow key). Add a `tags(['argus'])` tag so the admin can purge the whole namespace from `/admin/settings/argus`.
+
+### 4.2 `App\Services\Valuation\VehicleValuationService` (REUSE, no changes)
+
+The constructor needs `ValuationRules::load()['values']` — follow the existing pattern in whatever already wires this (likely `EstimationController` or similar). Bind in `AppServiceProvider` if not already bound:
+```php
+$this->app->singleton(VehicleValuationService::class, function () {
+    return new VehicleValuationService(\App\Services\Valuation\ValuationRules::load()['values']);
+});
+```
+
+`quickEstimate` calls it with:
+```php
+$vehicle = [
+    'fuel' => 'essence',           // default — the UI collects it only in the full wizard
+    'km' => (int) $request->km,
+    'first_registration' => Carbon::create($year, 1, 1),
+    'brand_tier' => $this->tierFor($brand),  // mapping table, see 4.4
+    'condition_mechanical' => 'bon',          // defaults in quick mode
+    'condition_body' => 'bon',
+    'condition_interior' => 'bon',
+    'maintenance' => 'inconnu',
+    'owners' => '1',
+    'accident' => 'aucun',
+    'options' => [],
+];
+```
+
+### 4.3 `App\Services\Valuation\ValuationBaseResolver` (REUSE)
+
+Call `resolve($brandName, $modelName, $year)` — it already handles comparable-listing counting and confidence.
+
+### 4.4 Brand tier mapping
+
+Add `config/argus_brand_tiers.php`:
+```php
+return [
+    'budget'     => ['dacia', 'renault', 'peugeot', /* ... */],
+    'mainstream' => ['volkswagen', 'ford', 'hyundai', /* ... */],
+    'premium'    => ['bmw', 'audi', 'mercedes', /* ... */],
+    'luxury'     => ['porsche', 'maserati'],
+    'ultra'      => ['ferrari', 'lamborghini', 'rolls-royce'],
+];
+```
+If a brand isn't listed → tier `mainstream` (the Valuation service's default).
 
 ---
 
-## 7. Phase 4 — Integration touchpoints (conversion, not just traffic)
+## 5. Controllers
 
-1. **Detail page "vs la côte" badge** (`annonces/detail.blade.php`, inline `.nv-`
-   world): look up the matching `price_stats` cell for the listing's brand/model/
-   year and show "Ce prix est X% sous/au-dessus de la côte NADO" + link to the côte
-   page. Pure read from `price_stats`. Guard behind a feature flag.
-2. **`/estimation` standalone page**: "Estimez votre voiture en 30s" — select
-   brand/model/year(/city), read the stats, show the fourchette, then CTA into the
-   Vente modal. Reuses the same engine; strong sell-side lead capture + SEO landing.
-3. Reciprocal link: côte model page → the Achat filtered listing; Achat/detail →
-   côte page.
+### 5.1 `App\Http\Controllers\ArgusController`
 
----
+```php
+public function index()         // /argus         — hub, top models, top brands, CTA estimator
+public function brand($slug)    // /argus/{brand} — brand page with grid of models
+public function model($bs, $ms) // /argus/{brand}/{model} — THE money page
+public function modelYear(...)  // same, scrolled & filtered to year
+public function compare()       // /argus/comparer?a=slug1&b=slug2 — side-by-side (v1: 2 models max)
+public function quickEstimate(Request $r) // GET json: {brand,model,year,km,ville?} → {low, median, high, band}
+```
 
-## 8. Settings / feature flags (use the existing system)
+Each `view()` call uses the `argus.*` Blade namespace (`resources/views/argus/`).
 
-Use the centralized `Setting` system (`settings()`, `feature_on()`,
-`SettingsSeeder`, `Admin\SettingsController` — `AGENTS.md` §4.4). Add a `cote.`
-group, keys **group-prefixed dotted**:
-- `cote.enabled` — master switch for the whole côte section + routes.
-- `cote.city_pages_enabled` — toggle the city level independently.
-- `cote.min_sample` — the density threshold (so the user can tune without a deploy).
-- `cote.detail_badge_enabled` — the "vs la côte" badge on detail pages.
-- `cote.estimation_enabled` — the `/estimation` page.
-Seed idempotently in `SettingsSeeder` (won't overwrite admin-changed values).
+Validation on `quickEstimate`:
+```php
+$validated = $request->validate([
+    'brand' => 'required|string|max:80',
+    'model' => 'required|string|max:120',
+    'year'  => 'required|integer|min:1990|max:' . (date('Y') + 1),
+    'km'    => 'required|integer|min:0|max:500000',
+    'ville' => 'nullable|string|max:80',
+]);
+```
 
----
+### 5.2 `App\Http\Controllers\ArgusEstimationController`
 
-## 9. Build order & acceptance criteria
+```php
+public function show()                    // GET /argus/estimation — 3-step wizard view
+public function compute(Request $r)       // POST /argus/estimation/compute — returns full valuation
+```
 
-| # | Deliverable | Done when |
-|---|---|---|
-| 0 | Data audit (§2) | Numbers reported; launch level (national vs city) agreed with user |
-| 1 | `price_stats` migration + `nado:build-price-stats` + schedule | Command populates stats; IDs/names normalized; outliers excluded; rollups fill thin cells; `php artisan tinker` shows sane medians |
-| 2 | `cote.*` settings + seeder | Flags present, toggle the section |
-| 3 | Routes + `CoteAutoController` + 3 Blade pages (FR/AR, mobile, inline) | Pages render FR + AR + RTL, mobile OK, read only from `price_stats`, CTA links into Achat, no thin pages |
-| 4 | Sitemap + JSON-LD + meta/hreflang/canonical | Sitemap lists all URLs; rich-result test passes on a model page |
-| 5 | Detail-page "vs la côte" badge | Badge shows correct delta, flag-gated |
-| 6 | `/estimation` page | Returns a fourchette, CTA into Vente modal |
+The compute response includes the decomposition (every step from `VehicleValuationService::calculate`) so the Blade can render the "base → age → km → condition → options" waterfall.
 
-**Global acceptance:** `php -l` clean on every PHP file; no new file under
-`public/` (keep CSS/JS inline); migrations run via `--path`; FR/AR key parity;
-feature fully off when `cote.enabled` is false.
+Two primary CTAs in the result view:
+1. "Publier cette annonce maintenant" → redirects to `/vente/formulaire?prefill=<signed-token>`
+   The token is a `Crypt::encryptString(json_encode($payload))` with a 15-min TTL, decoded by `VenteController@form` to pre-fill the modal. **Do NOT put raw data in the URL.**
+2. "Recevoir une offre instantanée" → `/reprise/formulaire` (existing).
 
 ---
 
-## 10. Guardrails (things that will cause a bad commit here)
+## 6. Views
 
-- ❌ Don't publish a price from < `cote.min_sample` listings. Roll up instead.
-- ❌ Don't compute stats live in the controller — read `price_stats`.
-- ❌ Don't add assets under `public/` — inline CSS/JS/SVG (separate docroot, §6.3).
-- ❌ Don't `composer dump-autoload` (hangs) or blanket `php artisan migrate` (fails).
-- ❌ Don't forget AR keys / RTL / viewport meta on the standalone pages.
-- ❌ Don't weaken security to "fix" things (no POST→GET on mutations, no hardcoded
-  secrets) — classifier guardrails, `AGENTS.md` §6.
-- ❌ Don't trust `mark`/`modele` as always-IDs — normalize (§3.2).
-- ✅ Commit **and push to `main`** after changes; then give the user the prod deploy
-  commands (migrate `--path`, seeder `--force`, `view:clear`, LiteSpeed purge).
+File tree (new):
+```
+resources/views/argus/
+├── index.blade.php          # /argus hub
+├── brand.blade.php          # /argus/{brand}
+├── model.blade.php          # /argus/{brand}/{model}    ← biggest template
+├── compare.blade.php        # /argus/comparer
+├── estimation.blade.php     # /argus/estimation wizard
+├── _partials/
+│   ├── headline.blade.php
+│   ├── price_table.blade.php
+│   ├── trend_chart.blade.php     (inline SVG, no external chart lib)
+│   ├── ville_breakdown.blade.php
+│   ├── options_impact.blade.php
+│   ├── quick_estimator.blade.php (JS calls /argus/quick-estimate)
+│   ├── similar_models.blade.php
+│   ├── live_listings.blade.php
+│   ├── owner_reviews.blade.php
+│   ├── faq.blade.php             (+ FAQPage JSON-LD)
+│   ├── jsonld_product.blade.php
+│   └── pro_insights.blade.php    (@if admin_can('argus_pro') or client is Pro Plus)
+```
+
+### 6.1 Rendering rules (per AGENTS.md)
+
+- All CSS inline inside `<style>` blocks at the top of each view (no new files in `public/`).
+- Use Lucide icons already loaded by `layouts.app`.
+- **Add a `<meta name="viewport">`** if any view is standalone (don't repeat the reprise bug).
+- RTL: `html[dir="rtl"]` overrides for any flex row that includes a chart or table.
+- Font Awesome is also already loaded.
+- No Tailwind — these pages extend `layouts.app`.
+
+### 6.2 `model.blade.php` sections (top to bottom)
+
+1. Breadcrumb: Accueil · Argus · Dacia · Logan
+2. Hero `_partials/headline.blade.php`
+3. Trend chart (`_partials/trend_chart.blade.php`) — inline SVG, 12 points
+4. Quick estimator tile (`_partials/quick_estimator.blade.php`)
+5. Price table year × km band (`_partials/price_table.blade.php`)
+6. Ville breakdown (`_partials/ville_breakdown.blade.php`)
+7. Options impact (`_partials/options_impact.blade.php`)
+8. Similar models (`_partials/similar_models.blade.php`)
+9. Owner reviews (`_partials/owner_reviews.blade.php`) — if ≥ 3 reviews
+10. Pro insights (`_partials/pro_insights.blade.php`) — @auth('client') @if($client->plan === 'pro_plus')
+11. Live listings (`_partials/live_listings.blade.php`) — 12 cards
+12. FAQ (`_partials/faq.blade.php`)
+13. JSON-LD at end of body:
+    - `@include('argus._partials.jsonld_product')`
+    - `@include('argus._partials.faq')` already emits FAQPage LD-JSON
+
+### 6.3 Thin-data fallback
+
+If `listings_count < settings('argus.min_listings_to_publish')`:
+- Still 200 OK (not 404).
+- Show hero + a "données insuffisantes" banner.
+- Emit `<meta name="robots" content="noindex,follow">`.
+- Omit JSON-LD.
 
 ---
 
-## 11. Open questions for the user (resolve during Phase 0)
+## 7. i18n
 
-1. Launch granularity: national model/year pages first, or straight to city-level?
-   (Depends on audit density.)
-2. `cote.min_sample` starting value (default suggestion: 5).
-3. Should `/estimation` replace or complement any estimation already in the Vente
-   flow?
-4. Trend window / rebuild cadence (nightly build, 90-day trend?).
+Add a new lang namespace **`argus`**:
+- `lang/fr/argus.php`
+- `lang/ar/argus.php`
+
+Every string in the new views goes through `__('argus.key')`. Mirror AR strings 1:1 (fallback is FR for missing — AGENTS.md §4.3).
+
+**Key naming convention:** `argus.hero.title`, `argus.table.year`, `argus.table.km_lt30`, `argus.table.km_30_60`, `argus.cta.publish_now`, etc.
+
+**Arabic section label:** "الأسعار" (prices).
+
+**Nav entry label:** FR "Prix" · AR "الأسعار" — insert between "Achat" and "Vente" in **all 6 navbar copies** (see ISSUES-AND-FIXES #11 — don't block on consolidating the navbars; just update all six for now).
+
+---
+
+## 8. SEO
+
+### 8.1 URLs
+Already clean (`/argus/dacia/logan`). Always lower-case, kebab-case slugs. 301 redirect from any uppercase/space variant to the canonical.
+
+### 8.2 `<title>` and `<meta description>`
+
+Per `model.blade.php`:
+```blade
+@section('title', __('argus.seo.model_title', [
+    'model' => $model['name'],
+    'brand' => $brand['name'],
+    'median' => number_format($headline['median'], 0, ',', ' '),
+]))
+```
+Example FR: *"Prix d'une Dacia Logan d'occasion au Maroc — 95 400 MAD médian | Nado Argus"*
+AR mirror in `lang/ar/argus.php`.
+
+### 8.3 JSON-LD (critical)
+
+`_partials/jsonld_product.blade.php` emits:
+- `Product`
+- `AggregateOffer` (lowPrice, highPrice, offerCount, priceCurrency MAD)
+- `Brand`
+- `Vehicle` (Schema.org `Car`)
+
+`_partials/faq.blade.php` emits a `FAQPage` with 5–8 common questions per model (auto-generated from a template in `argus.faq.model.*`).
+
+### 8.4 Sitemap
+
+Extend `App\Http\Controllers\SitemapController`:
+- Add `/sitemap-argus.xml` with every (brand, model) combo that has ≥ `argus.min_listings_to_publish` listings.
+- Sitemap generated inside the nightly `argus:refresh` command, saved to `storage/app/public/sitemap-argus.xml`, exposed at `/sitemap-argus.xml`.
+- Reference it from `/sitemap.xml` (sitemap index).
+
+### 8.5 Canonical + hreflang
+
+Every Argus page:
+```html
+<link rel="canonical" href="{{ url()->current() }}">
+<link rel="alternate" hreflang="fr" href="{{ route(..., ['lang' => 'fr']) }}">
+<link rel="alternate" hreflang="ar" href="{{ route(..., ['lang' => 'ar']) }}">
+```
+
+---
+
+## 9. The nightly refresh job
+
+`app/Console/Commands/ArgusRefresh.php`:
+
+```php
+protected $signature = 'nado:argus-refresh {--limit=200}';
+protected $description = 'Rebuild Argus Nado hot caches, snapshots, sitemap.';
+
+public function handle(ArgusAggregator $agg): int
+{
+    if (! feature_on('argus.enabled')) return 0;
+
+    $limit = (int) $this->option('limit') ?: (int) settings('argus.snapshot_top_n', 200);
+
+    // 1) Top-N models by active-listing count
+    $top = $agg->topModels($limit);
+
+    // 2) For each, (a) write a snapshot row, (b) prime cache
+    foreach ($top as $m) {
+        $payload = $agg->modelPage($m['brand_id'], $m['model_id']);
+        ArgusSnapshot::create([
+            'brand_slug' => $m['brand_slug'],
+            'model_slug' => $m['model_slug'],
+            'listings_count' => $payload['headline']['listings_count'],
+            'price_median' => $payload['headline']['median'],
+            'price_p25' => $payload['by_year'][0]['p25'] ?? null,  // compute global p25/p75 separately
+            'price_p75' => $payload['by_year'][0]['p75'] ?? null,
+            'km_median' => ...,
+            'snapshot_at' => now(),
+        ]);
+    }
+
+    // 3) Regenerate sitemap
+    $this->call('nado:argus-sitemap');  // sub-command or inline
+
+    return 0;
+}
+```
+
+Register in `App\Console\Kernel::schedule`:
+```php
+$schedule->command('nado:argus-refresh')->dailyAt('03:00')->withoutOverlapping();
+```
+
+**Why 3 AM:** quiet traffic, Gmail SMTP quiet, matches the shared-hosting cron window used by the other commands.
+
+---
+
+## 10. Pro insights (behind Pro Plus)
+
+Rendered inside `_partials/pro_insights.blade.php` only if `admin_can('argus_pro')` OR authenticated client has an active `plan = pro_plus` on their account.
+
+Contents:
+- Days-to-sell curve: price band → median days-on-market (from `price_history` closed/sold flag — check if `annonces.sold_at` exists; if not, note as follow-up).
+- Competitors who have this model listed this week: `COUNT(DISTINCT seller)` with the `type = flotte&enchere`.
+- Suggested buy price = median × (1 - `argus.pro.resale_margin_pct`) — add that key.
+- "Export CSV" button → uses `Admin\ExportController` with a new `module = argus_pro_model` export class.
+
+---
+
+## 11. Admin side
+
+Add in `app/Http/Controllers/Admin/ArgusAdminController.php`:
+- `index()` — `/admin/argus` — table of snapshots, last refresh time, # models indexed, # thin-data models.
+- `thin()` — `/admin/argus/thin` — models below the publish threshold (opportunity list).
+- `flush()` — `POST /admin/argus/flush-cache` — purge argus cache tag.
+- `refresh()` — `POST /admin/argus/refresh-now` — queue an ad-hoc `nado:argus-refresh --limit=...` run.
+
+Sidebar entry under "Modules" or similar. Guard with `admin_can('argus')`.
+
+In the existing `/admin/settings/argus` group page (automatic via `SettingsController::GROUPS`), the new settings from §3.3 are auto-rendered by the existing dynamic form.
+
+---
+
+## 12. Vente modal integration
+
+In `App\Http\Controllers\VenteController@form`:
+1. If `request('prefill')` is present:
+2. `$data = json_decode(Crypt::decryptString($token), true);` — wrap in try/catch, bail silently on bad/expired token.
+3. Pass `$prefill = $data` to the vente blade.
+4. In `vente/vente.blade.php`, fill the form fields from `$prefill` when present.
+
+Token payload (set by the estimation wizard):
+```json
+{
+  "mark_id": 5,
+  "modele_id": 42,
+  "year": 2019,
+  "km": 85000,
+  "city": "Rabat",
+  "price": 86000,
+  "nonce": "...",
+  "exp": 1733500000
+}
+```
+
+TTL: 15 minutes. Signed with `Crypt` (not `URL::signedRoute` — we need to carry structured data, not just URL hashes).
+
+---
+
+## 13. Observability
+
+- `Log::info('argus.cache_hit', ['model' => ...])` and `argus.cache_miss` at service level for a week post-launch.
+- Metrics (via log aggregator later): refresh runtime, number of models processed, sitemap size.
+- Fail loud if `VehicleValuationService` throws in quickEstimate — return `422 Unprocessable` with a user-safe message.
+
+---
+
+## 14. Testing
+
+Add to `tests/Feature/` (fits the "grow the suite" goal from ISSUES-AND-FIXES #19):
+
+1. `ArgusRoutesTest`
+   - all routes return 200 with `argus.enabled = true`
+   - all routes 404 with `argus.enabled = false`
+   - thin-data model page returns 200 but has `noindex` meta
+
+2. `ArgusAggregatorTest`
+   - with seeded annonces, `modelPage()` returns expected median/count
+   - handles both legacy (name) and new (id) `annonces.mark/modele`
+   - respects `status` and soft-delete filters
+
+3. `ArgusQuickEstimateTest`
+   - valid input returns `{low, median, high, band}`
+   - invalid input returns 422
+   - throttle at 60/min
+
+4. `ArgusEstimationPrefillTest`
+   - estimation compute returns a prefill token
+   - vente form decodes it
+   - expired token is ignored silently
+
+5. `ArgusRefreshCommandTest`
+   - runs without error on empty DB (0 models processed)
+   - writes snapshot rows for seeded models
+   - regenerates sitemap XML
+
+---
+
+## 15. Rollout plan
+
+### Phase 1 — Skeleton (Week 1)
+- Migration `argus_snapshots`.
+- Settings seeded under `argus` group.
+- Routes + `ArgusController` (model page only).
+- `ArgusAggregator::modelPage` + `modelSummary`.
+- Minimal Blade `model.blade.php`: hero + price table + live listings.
+- Feature flag wired.
+- No charts, no estimator yet.
+- **Ship to prod behind `argus.enabled = false` by default.** Enable for staff only via settings on prod.
+
+### Phase 2 — Estimator (Week 2)
+- `ArgusEstimationController` + 3-step wizard.
+- `quickEstimate` endpoint.
+- Vente form prefill token handshake.
+- `_partials/quick_estimator.blade.php` on model page.
+- Nav entry "Prix" in all 6 navbars.
+
+### Phase 3 — Content & SEO (Week 3)
+- Trend chart (inline SVG).
+- Ville breakdown, options impact, similar models.
+- JSON-LD partials.
+- Sitemap extension.
+- Hub page `/argus` and brand page `/argus/{brand}`.
+
+### Phase 4 — Operations (Week 4)
+- `nado:argus-refresh` command + schedule.
+- Admin page `/admin/argus`.
+- OwnerReview surfacing.
+- `argus_pro` tile.
+
+### Phase 5 — Polish (Week 5)
+- Compare page `/argus/comparer`.
+- FAQ content generation.
+- Final i18n pass (AR translations reviewed).
+- Lighthouse / axe accessibility audit.
+- Feature flag flipped ON for the public (purge LiteSpeed cache — AGENTS.md §2).
+
+---
+
+## 16. Explicit "do not do" list
+
+- **Do not** introduce Tailwind on Argus pages. Use inline CSS matching the rest of the public site.
+- **Do not** expose raw JSON endpoints beyond `/argus/quick-estimate` and `/argus/estimation/compute`. No public API for v1.
+- **Do not** compute medians in PHP after `SELECT *` — use MySQL window functions or `ORDER BY price LIMIT OFFSET` for medians. For percentiles, use `PERCENT_RANK()`/`PERCENTILE_CONT` where supported, else an app-level approximation on a capped (≤ 2000) row set.
+- **Do not** break if `annonces.mark` holds a name instead of an ID. Handle both or the page is empty for legacy inventory.
+- **Do not** add new files under `public/`. See AGENTS.md §2 (separate docroot on prod).
+- **Do not** downgrade POST → GET if CSRF trips. Use the `/csrf-token` refetch pattern.
+- **Do not** cache `quickEstimate` results. Each call is cheap; caching introduces stale results for seller-facing numbers.
+- **Do not** index thin-data pages. Respect `argus.min_listings_to_publish`.
+- **Do not** scrape competitor sites for base prices. Use `car_tarifiers` (admin-managed) and comparables only.
+- **Do not** send WhatsApp/email notifications from Argus pages in v1 — out of scope.
+
+---
+
+## 17. Acceptance criteria
+
+v1 ships when:
+1. `/argus/dacia/logan` returns 200 in FR and AR with a real median, a filled price table, a trend chart, a ville tile, options impact, 12 live listings, FAQ, and valid JSON-LD (verified with Google's Rich Results Test).
+2. `/argus/estimation` wizard produces a decomposed valuation that pre-fills the vente modal end-to-end.
+3. `nado:argus-refresh --limit=50` runs green on prod and writes 50 snapshot rows.
+4. `argus.enabled = false` returns 404 on every Argus route and hides every "Prix" nav entry.
+5. All 5 feature tests in §14 pass.
+6. Lighthouse SEO score ≥ 95 on `/argus/dacia/logan` (desktop).
+7. `php -l` clean, `pint` clean on every new/changed PHP file.
+
+---
+
+## 18. Open questions (flag to product owner before coding)
+
+1. Do we have a reliable `annonces.sold_at` or similar "sold" flag for days-to-sell computation? If not, approximate with "listing closed without being deleted for admin reason".
+2. Are the brand tier mappings in §4.4 accurate for the Moroccan context, or does the business want to tune them?
+3. Should the "Recevoir une offre instantanée de Nado" CTA be gated behind an actual Reprise Instantanée product (D7 in IDEAS-TO-ADD.md)? If the product doesn't exist yet, the CTA links to the current `/reprise` page, which is fine but less punchy.
+4. In AR, do we flip the trend chart x-axis? (Today the product doesn't — numbers stay LTR, which is standard.)
+
+---
+
+*Hand this file to the implementing agent along with `AGENTS.md`. The spec is deliberately prescriptive — deviations should be called out in the PR description, not silently applied.*

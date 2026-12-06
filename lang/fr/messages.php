@@ -14,6 +14,7 @@ return [
 
     'nav' => [
         'buy'            => 'Achat',
+        'prices'         => 'Prix',
         'sell'           => 'Vente',
         'auction'        => 'Auto-enchère',
         'tradein'        => 'Reprise',
@@ -55,6 +56,24 @@ return [
 
     // Section headings keep their two-tone spans, so they are rendered with {!! !!}.
     'home' => [
+        // "Nos services" strip — cartes mini-bannières gated par Publication.
+        'services_heading'         => 'Nos <span class="text-primary">services</span>',
+        'services_demandes_title'  => 'Demande de voiture',
+        'services_demandes_desc'   => 'Dites quelle voiture vous cherchez, les vendeurs vous contactent.',
+        'services_demandes_cta'    => 'Publier ma demande',
+        'services_estim_title'     => 'Estimation gratuite',
+        'services_estim_desc'      => 'Prix réel en 2 min.',
+        'services_estim_cta'       => 'Estimer',
+        'services_finance_title'   => 'Financement',
+        'services_finance_desc'    => 'Simulez votre crédit auto.',
+        'services_finance_cta'     => 'Simuler',
+        'services_legal_title'     => 'Vérif. légale',
+        'services_legal_desc'      => 'Pas d\'opposition NARSA ?',
+        'services_legal_cta'       => 'Vérifier',
+        'services_ae_title'        => 'Enchères véhicules B2B',
+        'services_ae_desc'         => 'Vente aux enchères réservée aux pros de l\'auto.',
+        'services_ae_cta'          => 'Accéder aux enchères',
+
         'vehicles_heading'     => 'Nos <br><span class="text-primary">DERNIERS</span> <span class="text-secondary">VÉHICULES</span>',
         'story_heading'        => '<span class="nado-b">NADO</span><span class="nado-y">.MA</span> sur les réseaux : Ne ratez rien !',
         'certified_heading'    => 'Dernières <br><span class="text-primary">ANNONCES</span> <span class="text-secondary">CERTIFIÉES</span>',
@@ -81,6 +100,12 @@ return [
     ],
 
     'expert' => [
+        // Bannière promotionnelle sur la page d'accueil (entre logos & Derniers véhicules).
+        'promo_badge' => 'Premium',
+        'promo_title' => 'Un expert, en 24 h.',
+        'promo_desc'  => 'Inspection • Négociation • Démarches.',
+        'promo_cta'   => 'Je veux un expert',
+
         'form_btn' => 'FORMULAIRE DE CONTACT',
         'title'    => 'Besoin d\'un <span class="text-primary">expert NADO</span> ?',
         'subtitle' => 'Laissez vos coordonnées, un expert vous recontacte rapidement.',
@@ -502,6 +527,20 @@ return [
         'live_seeking'    => 'cherche',
         'live_in'         => 'à',
         'live_view'       => 'Voir la demande',
+
+        // Popup "Aucun résultat" sur /achat → inviter à publier une demande.
+        'noresult_popup_title' => "Aucune voiture ne correspond ?",
+        'noresult_popup_desc'  => "Déposez votre recherche en 30 s. Les vendeurs vous contactent dès qu'une voiture correspond à vos critères.",
+        'noresult_popup_cta'   => "Publier ma demande",
+        'noresult_popup_skip'  => "Non merci",
+    ],
+
+    'autoenchere' => [
+        'popup_badge' => 'Auto-Enchère',
+        'popup_title' => 'Vous êtes un professionnel ?',
+        'popup_desc'  => 'Rejoignez notre marketplace B2B : sessions d\'enchères, véhicules certifiés, prix pros. Accès sur demande.',
+        'popup_cta'   => 'Découvrir',
+        'popup_skip'  => 'Pas intéressé',
     ],
 
     'chat' => [
@@ -677,6 +716,9 @@ return [
         'prev'  => 'Précédent',
         'next'  => 'Suivant',
         'seek'  => 'Position',
+        // Bulle promo à côté du FAB mini-player.
+        'tip_bubble_text' => '🎧 Cherchez votre voiture en musique avec NADO Radio !',
+        'tip_bubble_cta'  => 'Écouter',
     ],
 
     'dashboard' => [
