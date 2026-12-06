@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Estimation gratuite voiture occasion — Argus Nado')
+@section('title', __('argus.estimation.seo_title'))
 
 @section('content')
 @php
@@ -72,64 +72,74 @@
 
 <div class="arg-wrap">
     <div class="arg-crumb">
-        <a href="{{ route('argus.index') }}">Argus</a> · Estimation
+        <a href="{{ route('argus.index') }}">{{ __('argus.crumb.argus') }}</a> · {{ __('argus.estimation.crumb') }}
     </div>
 
     <div class="arg-head">
-        <h1>Estimation gratuite de votre voiture</h1>
-        <p>3 étapes, 2 minutes, résultat détaillé.</p>
+        <h1>{{ __('argus.estimation.head.title') }}</h1>
+        <p>{{ __('argus.estimation.head.subtitle') }}</p>
     </div>
 
     <div class="arg-steps">
-        <span class="arg-step-pill is-active" data-pill="1">1 · Véhicule</span>
-        <span class="arg-step-pill" data-pill="2">2 · Caractéristiques</span>
-        <span class="arg-step-pill" data-pill="3">3 · État &amp; options</span>
+        <span class="arg-step-pill is-active" data-pill="1">{{ __('argus.estimation.steps.s1') }}</span>
+        <span class="arg-step-pill" data-pill="2">{{ __('argus.estimation.steps.s2') }}</span>
+        <span class="arg-step-pill" data-pill="3">{!! __('argus.estimation.steps.s3') !!}</span>
     </div>
 
+    <script id="argI18n" type="application/json">@json([
+        'loading'      => __('argus.estimation.js.loading'),
+        'cant_load'    => __('argus.estimation.js.cant_load'),
+        'select_ph'    => __('argus.estimation.js.select_ph'),
+        'model_locked' => __('argus.estimation.js.model_locked'),
+        'error_prefix' => __('argus.estimation.js.error_prefix'),
+        'band'         => __('argus.estimation.result.band', ['min' => '__MIN__', 'max' => '__MAX__']),
+        'meta'         => __('argus.estimation.result.meta',  ['level' => '__LEVEL__', 'count' => '__COUNT__']),
+        'final_price'  => __('argus.estimation.result.final_price'),
+    ])</script>
     <form id="argForm" class="arg-card" data-endpoint="{{ route('argus.estimation.compute') }}">
         @csrf
 
         {{-- ─── Step 1 ────────────────────────────────────────────── --}}
         <div class="arg-pane" data-step="1">
-            <h2>Votre véhicule</h2>
+            <h2>{{ __('argus.estimation.step1.title') }}</h2>
             <div class="arg-grid-2">
                 <div class="arg-field">
-                    <label for="brand_id">Marque *</label>
+                    <label for="brand_id">{{ __('argus.estimation.step1.brand') }}</label>
                     <select name="brand_id" id="brand_id" required>
-                        <option value="">— Sélectionner —</option>
+                        <option value="">{{ __('argus.estimation.step1.select_ph') }}</option>
                         @foreach($brands as $b)
                             <option value="{{ $b->id }}" data-name="{{ $b->name }}">{{ $b->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="model_id">Modèle *</label>
+                    <label for="model_id">{{ __('argus.estimation.step1.model') }}</label>
                     <select name="model_id" id="model_id" required disabled>
-                        <option value="">— Choisissez d'abord une marque —</option>
+                        <option value="">{{ __('argus.estimation.step1.model_locked') }}</option>
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="first_registration">1ʳᵉ mise en circulation *</label>
+                    <label for="first_registration">{{ __('argus.estimation.step1.first_reg') }}</label>
                     <input type="date" name="first_registration" id="first_registration"
                            min="1990-01-01" max="{{ date('Y-m-d') }}" required>
                 </div>
                 <div class="arg-field">
-                    <label for="km">Kilométrage *</label>
+                    <label for="km">{{ __('argus.estimation.step1.km') }}</label>
                     <input type="number" name="km" id="km" min="0" max="1500000" step="100" required placeholder="80000">
                 </div>
             </div>
             <div class="arg-actions">
                 <span></span>
-                <button type="button" class="arg-btn arg-btn-primary" data-next="2">Suivant →</button>
+                <button type="button" class="arg-btn arg-btn-primary" data-next="2">{{ __('argus.estimation.step1.next') }}</button>
             </div>
         </div>
 
         {{-- ─── Step 2 ────────────────────────────────────────────── --}}
         <div class="arg-pane" data-step="2" hidden>
-            <h2>Caractéristiques</h2>
+            <h2>{{ __('argus.estimation.step2.title') }}</h2>
             <div class="arg-grid-2">
                 <div class="arg-field">
-                    <label for="fuel">Carburant *</label>
+                    <label for="fuel">{{ __('argus.estimation.step2.fuel') }}</label>
                     <select name="fuel" id="fuel" required>
                         @foreach(V::FUELS as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'essence')>{{ $label }}</option>
@@ -137,7 +147,7 @@
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="owners">Propriétaires</label>
+                    <label for="owners">{{ __('argus.estimation.step2.owners') }}</label>
                     <select name="owners" id="owners">
                         @foreach(V::OWNERS as $k => $label)
                             <option value="{{ $k }}" @selected($k === '1')>{{ $label }}</option>
@@ -145,7 +155,7 @@
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="maintenance">Entretien *</label>
+                    <label for="maintenance">{{ __('argus.estimation.step2.maintenance') }}</label>
                     <select name="maintenance" id="maintenance" required>
                         @foreach(V::MAINTENANCE as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'inconnu')>{{ $label }}</option>
@@ -153,7 +163,7 @@
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="accident">Accident *</label>
+                    <label for="accident">{{ __('argus.estimation.step2.accident') }}</label>
                     <select name="accident" id="accident" required>
                         @foreach(V::ACCIDENTS as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'aucun')>{{ $label }}</option>
@@ -161,22 +171,22 @@
                     </select>
                 </div>
                 <div class="arg-field arg-field--full">
-                    <label for="city">Ville <span style="color:#94a3b8; font-weight:600;">(facultatif)</span></label>
+                    <label for="city">{{ __('argus.estimation.step2.city') }} <span style="color:#94a3b8; font-weight:600;">{{ __('argus.estimation.step2.city_opt') }}</span></label>
                     <input type="text" name="city" id="city" maxlength="80" placeholder="Casablanca">
                 </div>
             </div>
             <div class="arg-actions">
-                <button type="button" class="arg-btn arg-btn-ghost" data-prev="1">← Retour</button>
-                <button type="button" class="arg-btn arg-btn-primary" data-next="3">Suivant →</button>
+                <button type="button" class="arg-btn arg-btn-ghost" data-prev="1">{{ __('argus.estimation.step2.back') }}</button>
+                <button type="button" class="arg-btn arg-btn-primary" data-next="3">{{ __('argus.estimation.step2.next') }}</button>
             </div>
         </div>
 
         {{-- ─── Step 3 ────────────────────────────────────────────── --}}
         <div class="arg-pane" data-step="3" hidden>
-            <h2>État &amp; options</h2>
+            <h2>{{ __('argus.estimation.step3.title') }}</h2>
             <div class="arg-grid-2">
                 <div class="arg-field">
-                    <label for="condition_mechanical">État mécanique *</label>
+                    <label for="condition_mechanical">{{ __('argus.estimation.step3.mech') }}</label>
                     <select name="condition_mechanical" id="condition_mechanical" required>
                         @foreach(V::CONDITIONS as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'bon')>{{ $label }}</option>
@@ -184,7 +194,7 @@
                     </select>
                 </div>
                 <div class="arg-field">
-                    <label for="condition_body">Carrosserie *</label>
+                    <label for="condition_body">{{ __('argus.estimation.step3.body') }}</label>
                     <select name="condition_body" id="condition_body" required>
                         @foreach(V::CONDITIONS as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'bon')>{{ $label }}</option>
@@ -192,7 +202,7 @@
                     </select>
                 </div>
                 <div class="arg-field arg-field--full">
-                    <label for="condition_interior">Intérieur *</label>
+                    <label for="condition_interior">{{ __('argus.estimation.step3.interior') }}</label>
                     <select name="condition_interior" id="condition_interior" required>
                         @foreach(V::CONDITIONS as $k => $label)
                             <option value="{{ $k }}" @selected($k === 'bon')>{{ $label }}</option>
@@ -201,7 +211,7 @@
                 </div>
             </div>
             <div style="margin-top:14px;">
-                <label style="display:block; font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px;">Options présentes</label>
+                <label style="display:block; font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px;">{{ __('argus.estimation.step3.options') }}</label>
                 <div class="arg-checks">
                     @foreach(V::OPTIONS as $k => $label)
                         <label class="arg-check">
@@ -212,8 +222,8 @@
                 </div>
             </div>
             <div class="arg-actions">
-                <button type="button" class="arg-btn arg-btn-ghost" data-prev="2">← Retour</button>
-                <button type="submit" class="arg-btn arg-btn-primary">Calculer l'estimation</button>
+                <button type="button" class="arg-btn arg-btn-ghost" data-prev="2">{{ __('argus.estimation.step3.back') }}</button>
+                <button type="submit" class="arg-btn arg-btn-primary">{{ __('argus.estimation.step3.submit') }}</button>
             </div>
         </div>
 
@@ -222,7 +232,7 @@
 
     <div id="argResult" class="arg-result" aria-live="polite">
         <div style="font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.7); margin-bottom:6px;">
-            Prix estimé <span id="argResTitle">—</span>
+            {{ __('argus.estimation.result.label') }} <span id="argResTitle">—</span>
         </div>
         <div class="arg-result-median"><span id="argResMedian">—</span> <span style="font-size:16px; font-weight:700;">MAD</span></div>
         <div class="arg-result-band" id="argResBand">—</div>
@@ -232,10 +242,10 @@
 
         <div class="arg-result-ctas">
             <a id="argResPublish" class="arg-cta-publish" href="#">
-                🚗 Publier cette annonce maintenant
+                {{ __('argus.estimation.cta.publish') }}
             </a>
             <a class="arg-cta-reprise" href="{{ url('/reprise') }}">
-                💰 Recevoir une offre instantanée
+                {{ __('argus.estimation.cta.reprise') }}
             </a>
         </div>
     </div>
@@ -245,6 +255,8 @@
 (function () {
     var form     = document.getElementById('argForm');
     var endpoint = form.dataset.endpoint;
+    var i18n     = {};
+    try { i18n = JSON.parse(document.getElementById('argI18n').textContent || '{}'); } catch (_) {}
     var panes    = form.querySelectorAll('[data-step]');
     var pills    = document.querySelectorAll('.arg-step-pill');
     var errBox   = document.getElementById('argErr');
@@ -277,11 +289,12 @@
     });
 
     // Load models when the brand changes.
+    function optHtml(text) { return '<option value="">' + text + '</option>'; }
     async function loadModels(brandId, preselectSlug) {
-        modelSel.innerHTML = '<option value="">— Chargement… —</option>';
+        modelSel.innerHTML = optHtml(i18n.loading || '—');
         modelSel.disabled = true;
         if (!brandId) {
-            modelSel.innerHTML = '<option value="">— Choisissez d\'abord une marque —</option>';
+            modelSel.innerHTML = optHtml(i18n.model_locked || '—');
             return;
         }
         try {
@@ -289,7 +302,7 @@
                 headers: { 'Accept': 'application/json' }
             });
             var list = await res.json();
-            modelSel.innerHTML = '<option value="">— Sélectionner —</option>';
+            modelSel.innerHTML = optHtml(i18n.select_ph || '—');
             list.forEach(function (m) {
                 var opt = document.createElement('option');
                 opt.value = m.id;
@@ -305,7 +318,7 @@
                 if (match) modelSel.value = match.value;
             }
         } catch (_) {
-            modelSel.innerHTML = '<option value="">— Impossible de charger les modèles —</option>';
+            modelSel.innerHTML = optHtml(i18n.cant_load || '—');
         }
     }
     function slugify(s) {
@@ -349,7 +362,7 @@
             if (!res.ok) {
                 var err = {};
                 try { err = await res.json(); } catch (_) {}
-                throw new Error(err.message || ('Erreur ' + res.status));
+                throw new Error(err.message || ((i18n.error_prefix || 'Error') + ' ' + res.status));
             }
             var payload = await res.json();
             render(payload);
@@ -365,10 +378,11 @@
         document.getElementById('argResTitle').textContent  = (payload.brand + ' ' + payload.model);
         document.getElementById('argResMedian').textContent = fmt(payload.valuation.final_value);
         var r = payload.valuation.range || {};
-        document.getElementById('argResBand').textContent = 'Fourchette : ' + fmt(r.min) + ' – ' + fmt(r.max) + ' MAD';
+        document.getElementById('argResBand').textContent =
+            (i18n.band || ':min – :max MAD').replace('__MIN__', fmt(r.min)).replace('__MAX__', fmt(r.max));
         var c = payload.valuation.confidence || {};
         document.getElementById('argResMeta').textContent =
-            'Confiance ' + (c.level || '?') + ' · ' + (c.comparables || 0) + ' annonces comparables';
+            (i18n.meta || ':level · :count').replace('__LEVEL__', c.level || '?').replace('__COUNT__', c.comparables || 0);
 
         // Waterfall of steps
         var wf = document.getElementById('argResWaterfall');
@@ -382,7 +396,7 @@
         });
         var total = document.createElement('div');
         total.className = 'arg-waterfall-row';
-        total.innerHTML = '<span>Prix final</span><span class="num">' + fmt(payload.valuation.final_value) + ' MAD</span>';
+        total.innerHTML = '<span>' + (i18n.final_price || 'Total') + '</span><span class="num">' + fmt(payload.valuation.final_value) + ' MAD</span>';
         wf.appendChild(total);
 
         document.getElementById('argResPublish').href = payload.vente_url;

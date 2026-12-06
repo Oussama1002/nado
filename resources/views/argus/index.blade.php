@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Prix voitures d\'occasion au Maroc — Argus Nado')
+@section('title', __('argus.hub.seo.title'))
 
 @section('link')
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="fr" href="{{ url()->current() }}?lang=fr">
     <link rel="alternate" hreflang="ar" href="{{ url()->current() }}?lang=ar">
-    <meta name="description" content="Combien vaut une voiture d'occasion au Maroc ? Prix médians, tendances et comparables basés sur les annonces NADO actives.">
+    <meta name="description" content="{{ __('argus.hub.seo.description') }}">
 @endsection
 
 @section('content')
@@ -41,10 +41,9 @@
 
 <div class="arg-wrap">
     <div class="arg-hero">
-        <span class="arg-eyebrow">Argus Nado</span>
-        <h1>Combien vaut une voiture d'occasion au Maroc ?</h1>
-        <p>Prix médians, tendances et comparables basés sur des milliers d'annonces NADO actives.
-           Choisissez le modèle qui vous intéresse.</p>
+        <span class="arg-eyebrow">{{ __('argus.hub.hero.eyebrow') }}</span>
+        <h1>{{ __('argus.hub.hero.title') }}</h1>
+        <p>{{ __('argus.hub.hero.subtitle') }}</p>
     </div>
 
     @if(count($topModels))
@@ -62,14 +61,14 @@
                             <h3 class="arg-tile-model">{{ $m['model_name'] }}</h3>
                         </div>
                     </div>
-                    <div class="arg-tile-meta">{{ $m['listings_count'] }} annonces actives</div>
+                    <div class="arg-tile-meta">{{ __('argus.hub.tile.listings', ['count' => $m['listings_count']]) }}</div>
                 </a>
             @endforeach
         </div>
     @else
         <div class="arg-empty">
-            <h3 style="margin:0 0 6px;">Pas encore de données</h3>
-            <p style="margin:0;">Revenez quand quelques annonces auront été publiées.</p>
+            <h3 style="margin:0 0 6px;">{{ __('argus.hub.empty.title') }}</h3>
+            <p style="margin:0;">{{ __('argus.hub.empty.body') }}</p>
         </div>
     @endif
 </div>
