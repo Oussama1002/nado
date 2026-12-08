@@ -8,36 +8,22 @@
     $brandName     = $brand['name'];
     $modelName     = $model['name'];
 
+    $bm = ['brand' => $brandName, 'model' => $modelName];
+
     $faqs = [
         [
-            'q' => "Quel est le prix médian d'une {$brandName} {$modelName} au Maroc ?",
+            'q' => __('argus.partials.faq.q1', $bm),
             'a' => $median
-                ? "La médiane des annonces NADO actives est d'environ "
-                  . number_format($median, 0, ',', ' ') . " MAD, calculée sur {$listingsCount} annonces."
-                : "Pas encore assez d'annonces actives pour établir un prix médian fiable sur ce modèle.",
+                ? __('argus.partials.faq.a1_known', [
+                    'price' => number_format($median, 0, ',', ' '),
+                    'count' => $listingsCount,
+                ])
+                : __('argus.partials.faq.a1_unknown'),
         ],
-        [
-            'q' => "Comment est calculé le prix d'une {$brandName} {$modelName} sur Argus Nado ?",
-            'a' => "On agrège toutes les annonces NADO actives du modèle, on en extrait la médiane "
-                   . "nationale et par année, puis on applique le barème interne (âge, kilométrage, état, options) "
-                   . "pour la version personnalisée via l'outil « Estimation gratuite ».",
-        ],
-        [
-            'q' => "Est-ce qu'une {$brandName} {$modelName} se vend plus cher dans certaines villes ?",
-            'a' => "Oui. L'onglet « Prix par ville » plus haut montre l'écart par rapport à la médiane nationale. "
-                   . "En général, Casablanca et Rabat tirent le marché vers le haut tandis que les villes de l'intérieur "
-                   . "pratiquent des prix plus bas.",
-        ],
-        [
-            'q' => "Comment vendre ma {$brandName} {$modelName} rapidement ?",
-            'a' => "Deux options : publier l'annonce sur NADO au prix médian pour toucher le marché libre, "
-                   . "ou utiliser « Reprise » pour recevoir une offre instantanée de notre équipe.",
-        ],
-        [
-            'q' => "Puis-je estimer le prix de ma {$brandName} {$modelName} selon son kilométrage et son état ?",
-            'a' => "Oui — l'outil « Estimation rapide » sur cette page prend année et kilométrage, et l'assistant "
-                   . "« Estimation détaillée » prend en plus l'état, l'entretien et les options.",
-        ],
+        ['q' => __('argus.partials.faq.q2', $bm), 'a' => __('argus.partials.faq.a2', $bm)],
+        ['q' => __('argus.partials.faq.q3', $bm), 'a' => __('argus.partials.faq.a3', $bm)],
+        ['q' => __('argus.partials.faq.q4', $bm), 'a' => __('argus.partials.faq.a4', $bm)],
+        ['q' => __('argus.partials.faq.q5', $bm), 'a' => __('argus.partials.faq.a5', $bm)],
     ];
 
     $faqJsonLd = [
@@ -52,7 +38,7 @@
 @endphp
 
 <section class="arg-section arg-faq">
-    <h2>Questions fréquentes</h2>
+    <h2>{{ __('argus.partials.faq.title') }}</h2>
     <div class="arg-faq-list">
         @foreach($faqs as $f)
             <details class="arg-faq-item">

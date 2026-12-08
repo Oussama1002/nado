@@ -46,25 +46,25 @@
 
 @if($showPro)
 <section class="arg-section arg-pro">
-    <div class="arg-pro-badge">Pro</div>
-    <h2>Insights Pro</h2>
-    <p class="arg-section-sub">Visible pour les comptes professionnels (flotte&amp;enchère) et les administrateurs.</p>
+    <div class="arg-pro-badge">{{ __('argus.partials.pro.badge') }}</div>
+    <h2>{{ __('argus.partials.pro.title') }}</h2>
+    <p class="arg-section-sub">{{ __('argus.partials.pro.sub') }}</p>
 
     <div class="arg-pro-grid">
         <div class="arg-pro-stat">
-            <div class="arg-pro-label">Vendeurs actifs</div>
+            <div class="arg-pro-label">{{ __('argus.partials.pro.sellers') }}</div>
             <div class="arg-pro-val">{{ $competitorCount ?? '—' }}</div>
-            <div class="arg-pro-hint">Numéros distincts annonçant ce modèle actuellement.</div>
+            <div class="arg-pro-hint">{{ __('argus.partials.pro.sellers_hint') }}</div>
         </div>
         <div class="arg-pro-stat">
-            <div class="arg-pro-label">Prix d'achat suggéré</div>
+            <div class="arg-pro-label">{{ __('argus.partials.pro.suggested') }}</div>
             <div class="arg-pro-val">{{ $suggestedBuy ? number_format($suggestedBuy, 0, ',', ' ') . ' MAD' : '—' }}</div>
-            <div class="arg-pro-hint">Médiane − {{ settings('argus.price_band_pct', 8) }}% (base de négociation marge revente).</div>
+            <div class="arg-pro-hint">{{ __('argus.partials.pro.suggested_hint', ['pct' => settings('argus.price_band_pct', 8)]) }}</div>
         </div>
         <div class="arg-pro-stat">
-            <div class="arg-pro-label">Fiabilité</div>
+            <div class="arg-pro-label">{{ __('argus.partials.pro.confidence') }}</div>
             <div class="arg-pro-val">{{ $confidence ?? '—' }}</div>
-            <div class="arg-pro-hint">Basée sur {{ $headline['listings_count'] ?? 0 }} comparables.</div>
+            <div class="arg-pro-hint">{{ __('argus.partials.pro.confidence_hint', ['count' => $headline['listings_count'] ?? 0]) }}</div>
         </div>
     </div>
 </section>

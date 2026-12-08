@@ -81,6 +81,68 @@ return [
             'km'       => 'Km médian',
         ],
         'listings_title' => 'Annonces actives',
+        'trend_title'    => 'Tendance des prix (12 mois)',
+    ],
+
+    // ─── Model-page partials ─────────────────────────────────────────────
+    'partials' => [
+        'quick' => [
+            'title'      => 'Estimation rapide',
+            'sub'        => "Changez l'année et le kilométrage pour voir comment le prix bouge pour une :vehicle.",
+            'year'       => 'Année',
+            'km'         => 'Kilométrage',
+            'btn'        => 'Estimer',
+            'btn_wait'   => '…',
+            'detailed'   => 'Estimation détaillée →',
+            'conf_line'  => 'Confiance :level · :count annonces comparables',
+            'err_prefix' => 'Erreur',
+        ],
+        'ville' => [
+            'title' => 'Prix par ville',
+            'sub'   => "Écart par rapport à la médiane nationale du modèle, à partir de 3 annonces minimum par ville.",
+            'ads'   => 'ann.',
+        ],
+        'options' => [
+            'title'   => 'Impact des options sur le prix',
+            'sub'     => "Médiane des annonces avec l'option comparée à celles sans, sur ce modèle.",
+            'with'    => 'avec',
+            'without' => 'sans',
+        ],
+        'similar' => [
+            'title'    => 'Autres :brand',
+            'listings' => ':count annonces',
+        ],
+        'owner' => [
+            'title'     => "Ce qu'en disent les propriétaires",
+            'count'     => ':count avis approuvés',
+            'out_of'    => '/ 5',
+            'anonymous' => 'Anonyme',
+        ],
+        'pro' => [
+            'badge'           => 'Pro',
+            'title'           => 'Insights Pro',
+            'sub'             => "Visible pour les comptes professionnels (flotte&enchère) et les administrateurs.",
+            'sellers'         => 'Vendeurs actifs',
+            'sellers_hint'    => 'Numéros distincts annonçant ce modèle actuellement.',
+            'suggested'       => "Prix d'achat suggéré",
+            'suggested_hint'  => 'Médiane − :pct% (base de négociation marge revente).',
+            'confidence'      => 'Fiabilité',
+            'confidence_hint' => 'Basée sur :count comparables.',
+        ],
+        'faq' => [
+            'title' => 'Questions fréquentes',
+            'q1'    => "Quel est le prix médian d'une :brand :model au Maroc ?",
+            'a1_known'   => "La médiane des annonces NADO actives est d'environ :price MAD, calculée sur :count annonces.",
+            'a1_unknown' => "Pas encore assez d'annonces actives pour établir un prix médian fiable sur ce modèle.",
+            'q2'    => "Comment est calculé le prix d'une :brand :model sur Argus Nado ?",
+            'a2'    => "On agrège toutes les annonces NADO actives du modèle, on en extrait la médiane nationale et par année, puis on applique le barème interne (âge, kilométrage, état, options) pour la version personnalisée via l'outil « Estimation gratuite ».",
+            'q3'    => "Est-ce qu'une :brand :model se vend plus cher dans certaines villes ?",
+            'a3'    => "Oui. L'onglet « Prix par ville » plus haut montre l'écart par rapport à la médiane nationale. En général, Casablanca et Rabat tirent le marché vers le haut tandis que les villes de l'intérieur pratiquent des prix plus bas.",
+            'q4'    => "Comment vendre ma :brand :model rapidement ?",
+            'a4'    => "Deux options : publier l'annonce sur NADO au prix médian pour toucher le marché libre, ou utiliser « Reprise » pour recevoir une offre instantanée de notre équipe.",
+            'q5'    => "Puis-je estimer le prix de ma :brand :model selon son kilométrage et son état ?",
+            'a5'    => "Oui — l'outil « Estimation rapide » sur cette page prend année et kilométrage, et l'assistant « Estimation détaillée » prend en plus l'état, l'entretien et les options.",
+        ],
     ],
 
     // ─── Compare page (/argus/comparer) ──────────────────────────────────

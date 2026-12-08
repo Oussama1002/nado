@@ -8,7 +8,7 @@
 
 @if($points->count() >= 3)
 <section class="arg-section">
-    <h2>Tendance des prix (12 mois)</h2>
+    <h2>{{ __('argus.model.trend_title') }}</h2>
     @php
         $vals  = $points->pluck('median')->all();
         $min   = min($vals);
@@ -34,7 +34,7 @@
     @endphp
     <div class="arg-chart-wrap">
         <svg viewBox="0 0 {{ $W }} {{ $H }}" xmlns="http://www.w3.org/2000/svg" role="img"
-             aria-label="Médiane mensuelle des prix sur 12 mois">
+             aria-label="{{ __('argus.model.trend_title') }}">
             <defs>
                 <linearGradient id="argAreaGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%"  stop-color="#1459DD" stop-opacity=".25"/>
@@ -64,7 +64,7 @@
                     @php $x = $xs($i); $y = $ys($p['median']); @endphp
                     <circle cx="{{ number_format($x, 1, '.', '') }}" cy="{{ number_format($y, 1, '.', '') }}" r="3.5"
                             fill="#fff" stroke="#1459DD" stroke-width="2">
-                        <title>{{ $p['label'] }} · {{ number_format($p['median'], 0, ',', ' ') }} MAD ({{ $p['count'] }} ann.)</title>
+                        <title>{{ $p['label'] }} · {{ number_format($p['median'], 0, ',', ' ') }} MAD ({{ $p['count'] }})</title>
                     </circle>
                 @endif
                 @if($i % 2 === 0)
@@ -89,5 +89,7 @@
 <style>
     .arg-chart-wrap { overflow-x:auto; }
     .arg-chart-wrap svg { width:100%; height:auto; min-width:360px; display:block; }
+    /* Keep LTR number axis even in RTL (standard convention for time-series charts). */
+    html[dir="rtl"] .arg-chart-wrap { direction:ltr; }
 </style>
 @endif

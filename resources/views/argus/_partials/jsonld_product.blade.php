@@ -6,17 +6,23 @@
     @php
         $low  = (int) round(($headline['p25'] ?? $headline['median']) * 0.95);
         $high = (int) round(($headline['p75'] ?? $headline['median']) * 1.05);
+        $priceLabel = number_format($headline['median'], 0, ',', ' ') . ' MAD';
         $jsonld = [
             '@context'    => 'https://schema.org',
-            '@type'       => 'Product',
-            'name'        => $brand['name'] . ' ' . $model['name'] . ' — prix occasion Maroc',
-            'description' => 'Prix médian et fourchette d\'une ' . $brand['name'] . ' ' . $model['name']
-                             . ' d\'occasion au Maroc, calculés à partir de ' . ($headline['listings_count'] ?? 0)
-                             . ' annonces NADO actives.',
+            '@type'       => ['Product', 'Car'],
+            'name'        => $brand['name'] . ' ' . $model['name'],
+            'url'         => url()->current(),
+            'description' => __('argus.model.seo.description', [
+                'brand' => $brand['name'],
+                'model' => $model['name'],
+                'price' => $priceLabel,
+            ]),
             'brand'       => [
                 '@type' => 'Brand',
                 'name'  => $brand['name'],
             ],
+            'model'       => $model['name'],
+            'vehicleModelDate' => (string) date('Y'),
             'offers'      => [
                 '@type'         => 'AggregateOffer',
                 'priceCurrency' => 'MAD',

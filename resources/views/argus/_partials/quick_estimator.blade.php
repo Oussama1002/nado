@@ -6,22 +6,30 @@
     Required vars: $brand (array), $model (array), $headline (array).
 --}}
 <section class="arg-section arg-qe">
-    <h2>Estimation rapide</h2>
-    <p class="arg-qe-sub">Changez l'année et le kilométrage pour voir comment le prix bouge pour une
-       <strong>{{ $brand['name'] }} {{ $model['name'] }}</strong>.</p>
+    <h2>{{ __('argus.partials.quick.title') }}</h2>
+    <p class="arg-qe-sub">
+        {!! __('argus.partials.quick.sub', ['vehicle' => '<strong>'.e($brand['name']).' '.e($model['name']).'</strong>']) !!}
+    </p>
+
+    <script id="argQeI18n" type="application/json">@json([
+        'btn'        => __('argus.partials.quick.btn'),
+        'btn_wait'   => __('argus.partials.quick.btn_wait'),
+        'conf_line'  => __('argus.partials.quick.conf_line', ['level' => '__LEVEL__', 'count' => '__COUNT__']),
+        'err_prefix' => __('argus.partials.quick.err_prefix'),
+    ])</script>
 
     <form id="argQeForm" class="arg-qe-form" data-endpoint="{{ route('argus.quick') }}"
           data-brand="{{ $brand['slug'] }}" data-model="{{ $model['slug'] }}">
         <div class="arg-qe-row">
-            <label>Année
+            <label>{{ __('argus.partials.quick.year') }}
                 <input type="number" name="year" min="1990" max="{{ (int) date('Y') + 1 }}"
                        value="{{ request('year', (int) date('Y') - 5) }}" required>
             </label>
-            <label>Kilométrage
+            <label>{{ __('argus.partials.quick.km') }}
                 <input type="number" name="km" min="0" max="500000" step="1000"
                        value="{{ request('km', 80000) }}" required>
             </label>
-            <button type="submit" class="arg-qe-btn">Estimer</button>
+            <button type="submit" class="arg-qe-btn">{{ __('argus.partials.quick.btn') }}</button>
         </div>
     </form>
 
@@ -35,7 +43,7 @@
             <span class="arg-qe-confidence"></span>
             <a class="arg-qe-sellcta"
                href="{{ route('argus.estimation') }}?brand={{ $brand['slug'] }}&amp;model={{ $model['slug'] }}">
-               Estimation détaillée &rarr;
+               {{ __('argus.partials.quick.detailed') }}
             </a>
         </div>
     </div>
@@ -77,6 +85,8 @@
         .arg-qe-btn { width:100%; padding:12px; }
         .arg-qe-median { font-size:22px; }
     }
+    html[dir="rtl"] .arg-qe-low  { text-align:right; }
+    html[dir="rtl"] .arg-qe-high { text-align:left; }
 </style>
 
 <script>
@@ -89,6 +99,8 @@
     var brand    = form.dataset.brand;
     var model    = form.dataset.model;
     var btn      = form.querySelector('.arg-qe-btn');
+    var i18n     = {};
+    try { i18n = JSON.parse(document.getElementById('argQeI18n').textContent || '{}'); } catch (_) {}
 
     function fmt(n) {
         if (n == null) return '—';
@@ -106,28 +118,30 @@
         }).toString();
 
         btn.disabled = true;
-        btn.textContent = '…';
+        btn.textContent = i18n.btn_wait || '…';
 
         try {
             var res = await fetch(endpoint + '?' + qs, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) {
                 var errJson = {};
                 try { errJson = await res.json(); } catch (_) {}
-                throw new Error(errJson.error || errJson.message || ('Erreur ' + res.status));
+                throw new Error(errJson.error || errJson.message || ((i18n.err_prefix || 'Error') + ' ' + res.status));
             }
             var payload = await res.json();
             result.querySelector('.arg-qe-median').textContent    = fmt(payload.median);
             result.querySelector('.arg-qe-low').textContent       = fmt(payload.low);
             result.querySelector('.arg-qe-high').textContent      = fmt(payload.high);
             result.querySelector('.arg-qe-confidence').textContent =
-                'Confiance ' + (payload.confidence || '?') + ' · ' + (payload.comparables || 0) + ' annonces comparables';
+                (i18n.conf_line || ':level · :count')
+                    .replace('__LEVEL__', payload.confidence || '?')
+                    .replace('__COUNT__', payload.comparables || 0);
             result.hidden = false;
         } catch (err) {
             errBox.textContent = err.message || String(err);
             errBox.hidden = false;
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Estimer';
+            btn.textContent = i18n.btn || 'Estimer';
         }
     });
 })();

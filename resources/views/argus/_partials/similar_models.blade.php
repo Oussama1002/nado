@@ -4,7 +4,7 @@
 --}}
 @if(count($similar_models ?? []))
 <section class="arg-section">
-    <h2>Autres {{ $brand['name'] }}</h2>
+    <h2>{{ __('argus.partials.similar.title', ['brand' => $brand['name']]) }}</h2>
     <div class="arg-sm-grid">
         @foreach($similar_models as $s)
             <a class="arg-sm-tile"
@@ -13,7 +13,7 @@
                 @if($s['median'] ?? null)
                     <div class="arg-sm-median">{{ number_format($s['median'], 0, ',', ' ') }} MAD</div>
                 @endif
-                <div class="arg-sm-meta">{{ $s['listings_count'] }} annonces</div>
+                <div class="arg-sm-meta">{{ __('argus.partials.similar.listings', ['count' => $s['listings_count']]) }}</div>
             </a>
         @endforeach
     </div>

@@ -4,8 +4,8 @@
 --}}
 @if(count($by_ville ?? []))
 <section class="arg-section">
-    <h2>Prix par ville</h2>
-    <p class="arg-section-sub">Écart par rapport à la médiane nationale du modèle, à partir de 3 annonces minimum par ville.</p>
+    <h2>{{ __('argus.partials.ville.title') }}</h2>
+    <p class="arg-section-sub">{{ __('argus.partials.ville.sub') }}</p>
     <div class="arg-city-grid">
         @foreach($by_ville as $c)
             @php
@@ -19,7 +19,7 @@
                     @if($c['delta_pct'] !== null)
                         {{ $positive ? '+' : '' }}{{ number_format($c['delta_pct'], 1, ',', ' ') }} %
                     @endif
-                    <span class="arg-city-count">· {{ $c['count'] }} ann.</span>
+                    <span class="arg-city-count">· {{ $c['count'] }} {{ __('argus.partials.ville.ads') }}</span>
                 </div>
             </div>
         @endforeach
