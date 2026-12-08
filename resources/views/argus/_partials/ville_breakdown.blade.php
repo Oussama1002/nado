@@ -4,8 +4,8 @@
 --}}
 @if(count($by_ville ?? []))
 <section class="arg-section">
-    <h2>Prix par ville</h2>
-    <p class="arg-section-sub">Écart par rapport à la médiane nationale du modèle, à partir de 3 annonces minimum par ville.</p>
+    <h2>{{ __('argus.partials.ville.title') }}</h2>
+    <p class="arg-section-sub">{{ __('argus.partials.ville.subtitle') }}</p>
     <div class="arg-city-grid">
         @foreach($by_ville as $c)
             @php
@@ -14,12 +14,12 @@
             @endphp
             <div class="arg-city-tile {{ $neutral ? 'is-neutral' : ($positive ? 'is-higher' : 'is-lower') }}">
                 <div class="arg-city-name">{{ $c['city'] }}</div>
-                <div class="arg-city-median">{{ number_format($c['median'], 0, ',', ' ') }} MAD</div>
+                <div class="arg-city-median">{{ number_format($c['median'], 0, ',', ' ') }} {{ __('argus.partials.quick.currency') }}</div>
                 <div class="arg-city-delta">
                     @if($c['delta_pct'] !== null)
                         {{ $positive ? '+' : '' }}{{ number_format($c['delta_pct'], 1, ',', ' ') }} %
                     @endif
-                    <span class="arg-city-count">· {{ $c['count'] }} ann.</span>
+                    <span class="arg-city-count">{{ __('argus.partials.ville.count', ['count' => $c['count']]) }}</span>
                 </div>
             </div>
         @endforeach

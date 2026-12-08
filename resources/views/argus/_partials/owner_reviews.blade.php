@@ -17,10 +17,10 @@
 
 @if(($agg['count'] ?? 0) >= 3)
 <section class="arg-section">
-    <h2>Ce qu'en disent les propriétaires</h2>
+    <h2>{{ __('argus.partials.reviews.title') }}</h2>
     <div class="arg-rev-head">
         <div class="arg-rev-avg">{{ number_format($agg['avg'], 1, ',', ' ') }} <span>/ 5</span></div>
-        <div class="arg-rev-count">{{ $agg['count'] }} avis approuvés</div>
+        <div class="arg-rev-count">{{ __('argus.partials.reviews.count', ['count' => $agg['count']]) }}</div>
     </div>
     <div class="arg-rev-grid">
         @foreach($reviews as $r)
@@ -37,7 +37,7 @@
                     <p class="arg-rev-body">{{ \Illuminate\Support\Str::limit($r->body, 220) }}</p>
                 @endif
                 <div class="arg-rev-meta">
-                    — {{ $r->reviewer->name ?? 'Anonyme' }}
+                    — {{ $r->reviewer->name ?? __('argus.partials.reviews.anonymous') }}
                     @if($r->created_at) · {{ $r->created_at->isoFormat('MMM YY') }} @endif
                 </div>
             </article>

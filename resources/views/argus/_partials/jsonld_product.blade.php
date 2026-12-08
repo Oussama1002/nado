@@ -9,10 +9,15 @@
         $jsonld = [
             '@context'    => 'https://schema.org',
             '@type'       => 'Product',
-            'name'        => $brand['name'] . ' ' . $model['name'] . ' — prix occasion Maroc',
-            'description' => 'Prix médian et fourchette d\'une ' . $brand['name'] . ' ' . $model['name']
-                             . ' d\'occasion au Maroc, calculés à partir de ' . ($headline['listings_count'] ?? 0)
-                             . ' annonces NADO actives.',
+            'name'        => __('argus.partials.jsonld.name_suffix', [
+                'brand' => $brand['name'],
+                'model' => $model['name'],
+            ]),
+            'description' => __('argus.partials.jsonld.description', [
+                'brand' => $brand['name'],
+                'model' => $model['name'],
+                'count' => (int) ($headline['listings_count'] ?? 0),
+            ]),
             'brand'       => [
                 '@type' => 'Brand',
                 'name'  => $brand['name'],

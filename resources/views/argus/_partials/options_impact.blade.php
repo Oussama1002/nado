@@ -4,8 +4,8 @@
 --}}
 @if(count($options_impact ?? []))
 <section class="arg-section">
-    <h2>Impact des options sur le prix</h2>
-    <p class="arg-section-sub">Médiane des annonces avec l'option comparée à celles sans, sur ce modèle.</p>
+    <h2>{{ __('argus.partials.options_impact.title') }}</h2>
+    <p class="arg-section-sub">{{ __('argus.partials.options_impact.subtitle') }}</p>
     <div class="arg-opt-list">
         @foreach($options_impact as $o)
             @php
@@ -14,7 +14,7 @@
             @endphp
             <div class="arg-opt-row">
                 <div class="arg-opt-label">{{ $o['label'] }}
-                    <span class="arg-opt-count">· {{ $o['with_count'] }} avec / {{ $o['without_count'] }} sans</span>
+                    <span class="arg-opt-count">{{ __('argus.partials.options_impact.counts', ['with' => $o['with_count'], 'without' => $o['without_count']]) }}</span>
                 </div>
                 <div class="arg-opt-track">
                     <div class="arg-opt-bar {{ $positive ? 'is-pos' : 'is-neg' }}" style="width:{{ $barW }}%;"></div>

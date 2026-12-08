@@ -8,7 +8,7 @@
 
 @if($points->count() >= 3)
 <section class="arg-section">
-    <h2>Tendance des prix (12 mois)</h2>
+    <h2>{{ __('argus.partials.trend.title') }}</h2>
     @php
         $vals  = $points->pluck('median')->all();
         $min   = min($vals);
@@ -34,7 +34,7 @@
     @endphp
     <div class="arg-chart-wrap">
         <svg viewBox="0 0 {{ $W }} {{ $H }}" xmlns="http://www.w3.org/2000/svg" role="img"
-             aria-label="Médiane mensuelle des prix sur 12 mois">
+             aria-label="{{ __('argus.partials.trend.aria_label') }}">
             <defs>
                 <linearGradient id="argAreaGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%"  stop-color="#1459DD" stop-opacity=".25"/>
@@ -64,7 +64,11 @@
                     @php $x = $xs($i); $y = $ys($p['median']); @endphp
                     <circle cx="{{ number_format($x, 1, '.', '') }}" cy="{{ number_format($y, 1, '.', '') }}" r="3.5"
                             fill="#fff" stroke="#1459DD" stroke-width="2">
-                        <title>{{ $p['label'] }} · {{ number_format($p['median'], 0, ',', ' ') }} MAD ({{ $p['count'] }} ann.)</title>
+                        <title>{{ __('argus.partials.trend.tooltip', [
+                            'label'  => $p['label'],
+                            'median' => number_format($p['median'], 0, ',', ' '),
+                            'count'  => $p['count'],
+                        ]) }}</title>
                     </circle>
                 @endif
                 @if($i % 2 === 0)

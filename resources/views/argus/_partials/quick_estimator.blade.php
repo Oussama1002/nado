@@ -6,22 +6,24 @@
     Required vars: $brand (array), $model (array), $headline (array).
 --}}
 <section class="arg-section arg-qe">
-    <h2>Estimation rapide</h2>
-    <p class="arg-qe-sub">Changez l'année et le kilométrage pour voir comment le prix bouge pour une
-       <strong>{{ $brand['name'] }} {{ $model['name'] }}</strong>.</p>
+    <h2>{{ __('argus.partials.quick.title') }}</h2>
+    <p class="arg-qe-sub">{!! __('argus.partials.quick.subtitle', [
+        'brand' => '<strong>' . e($brand['name']) . '</strong>',
+        'model' => '<strong>' . e($model['name']) . '</strong>',
+    ]) !!}</p>
 
     <form id="argQeForm" class="arg-qe-form" data-endpoint="{{ route('argus.quick') }}"
           data-brand="{{ $brand['slug'] }}" data-model="{{ $model['slug'] }}">
         <div class="arg-qe-row">
-            <label>Année
+            <label>{{ __('argus.partials.quick.year') }}
                 <input type="number" name="year" min="1990" max="{{ (int) date('Y') + 1 }}"
                        value="{{ request('year', (int) date('Y') - 5) }}" required>
             </label>
-            <label>Kilométrage
+            <label>{{ __('argus.partials.quick.km') }}
                 <input type="number" name="km" min="0" max="500000" step="1000"
                        value="{{ request('km', 80000) }}" required>
             </label>
-            <button type="submit" class="arg-qe-btn">Estimer</button>
+            <button type="submit" class="arg-qe-btn">{{ __('argus.partials.quick.submit') }}</button>
         </div>
     </form>
 
@@ -35,12 +37,23 @@
             <span class="arg-qe-confidence"></span>
             <a class="arg-qe-sellcta"
                href="{{ route('argus.estimation') }}?brand={{ $brand['slug'] }}&amp;model={{ $model['slug'] }}">
-               Estimation détaillée &rarr;
+               {{ __('argus.partials.quick.details_cta') }}
             </a>
         </div>
     </div>
     <div id="argQeError" class="arg-qe-error" role="alert" hidden></div>
 </section>
+
+<script type="application/json" id="argQeI18n">
+    @json([
+        'currency'      => __('argus.partials.quick.currency'),
+        'locale'        => __('argus.partials.quick.locale'),
+        'btn_loading'   => __('argus.partials.quick.btn_loading'),
+        'submit'        => __('argus.partials.quick.submit'),
+        'generic_error' => __('argus.partials.quick.generic_error'),
+        'confidence'    => __('argus.partials.quick.confidence'),
+    ])
+</script>
 
 <style>
     .arg-qe-sub { margin:-6px 0 14px; color:#64748b; font-size:13px; }
@@ -89,10 +102,20 @@
     var brand    = form.dataset.brand;
     var model    = form.dataset.model;
     var btn      = form.querySelector('.arg-qe-btn');
+    var i18n = {};
+    try { i18n = JSON.parse(document.getElementById('argQeI18n').textContent) || {}; } catch (e) {}
+    var locale   = i18n.locale   || 'fr-FR';
+    var currency = i18n.currency || 'MAD';
+    var submitLabel = i18n.submit || 'Estimer';
 
     function fmt(n) {
         if (n == null) return '—';
-        return Number(n).toLocaleString('fr-FR') + ' MAD';
+        return Number(n).toLocaleString(locale) + ' ' + currency;
+    }
+    function tpl(s, vars) {
+        return String(s || '').replace(/:(\w+)/g, function (_, k) {
+            return vars[k] != null ? vars[k] : ':' + k;
+        });
     }
 
     form.addEventListener('submit', async function (e) {
@@ -106,28 +129,31 @@
         }).toString();
 
         btn.disabled = true;
-        btn.textContent = '…';
+        btn.textContent = i18n.btn_loading || '…';
 
         try {
             var res = await fetch(endpoint + '?' + qs, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) {
                 var errJson = {};
                 try { errJson = await res.json(); } catch (_) {}
-                throw new Error(errJson.error || errJson.message || ('Erreur ' + res.status));
+                throw new Error(errJson.error || errJson.message || tpl(i18n.generic_error, { code: res.status }));
             }
             var payload = await res.json();
             result.querySelector('.arg-qe-median').textContent    = fmt(payload.median);
             result.querySelector('.arg-qe-low').textContent       = fmt(payload.low);
             result.querySelector('.arg-qe-high').textContent      = fmt(payload.high);
             result.querySelector('.arg-qe-confidence').textContent =
-                'Confiance ' + (payload.confidence || '?') + ' · ' + (payload.comparables || 0) + ' annonces comparables';
+                tpl(i18n.confidence, {
+                    level: payload.confidence || '?',
+                    count: payload.comparables || 0,
+                });
             result.hidden = false;
         } catch (err) {
             errBox.textContent = err.message || String(err);
             errBox.hidden = false;
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Estimer';
+            btn.textContent = submitLabel;
         }
     });
 })();
