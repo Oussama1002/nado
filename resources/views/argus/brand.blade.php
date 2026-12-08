@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Prix ' . $brand['name'] . ' d\'occasion au Maroc — Argus Nado')
+@section('title', __('argus.brand.seo.title', ['brand' => $brand['name']]))
 
 @section('link')
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="fr" href="{{ url()->current() }}?lang=fr">
     <link rel="alternate" hreflang="ar" href="{{ url()->current() }}?lang=ar">
-    <meta name="description" content="Prix des différents modèles {{ $brand['name'] }} d'occasion au Maroc — médianes, nombre d'annonces et kilométrages, basés sur les annonces NADO actives.">
+    <meta name="description" content="{{ __('argus.brand.seo.description', ['brand' => $brand['name']]) }}">
 @endsection
 
 @section('content')
@@ -36,7 +36,7 @@
 
 <div class="arg-wrap">
     <div class="arg-crumb">
-        <a href="{{ route('argus.index') }}">Argus</a> · {{ $brand['name'] }}
+        <a href="{{ route('argus.index') }}">{{ __('argus.crumb.argus') }}</a> · {{ $brand['name'] }}
     </div>
 
     <div class="arg-brand-head">
@@ -46,8 +46,8 @@
             <span class="arg-brand-logo-ph">{{ mb_strtoupper(mb_substr($brand['name'], 0, 1)) }}</span>
         @endif
         <div>
-            <h1>Prix {{ $brand['name'] }} au Maroc</h1>
-            <p>Médianes par modèle, calculées sur les annonces NADO actives.</p>
+            <h1>{{ __('argus.brand.hero.title', ['brand' => $brand['name']]) }}</h1>
+            <p>{{ __('argus.brand.hero.subtitle') }}</p>
         </div>
     </div>
 
@@ -60,9 +60,9 @@
                         <div class="arg-tile-median">{{ number_format($m['median'], 0, ',', ' ') }} MAD</div>
                     @endif
                     <div class="arg-tile-meta">
-                        {{ $m['listings_count'] }} annonces
+                        {{ __('argus.brand.tile.listings', ['count' => $m['listings_count']]) }}
                         @if($m['km_median'])
-                            · {{ number_format($m['km_median'], 0, ',', ' ') }} km médian
+                            · {{ __('argus.brand.tile.km_median', ['km' => number_format($m['km_median'], 0, ',', ' ')]) }}
                         @endif
                     </div>
                 </a>
@@ -70,8 +70,8 @@
         </div>
     @else
         <div class="arg-empty">
-            <h3 style="margin:0 0 6px;">Pas encore assez de données</h3>
-            <p style="margin:0;">Aucun modèle {{ $brand['name'] }} ne dépasse le seuil de publication pour le moment.</p>
+            <h3 style="margin:0 0 6px;">{{ __('argus.brand.empty.title') }}</h3>
+            <p style="margin:0;">{{ __('argus.brand.empty.body', ['brand' => $brand['name']]) }}</p>
         </div>
     @endif
 </div>

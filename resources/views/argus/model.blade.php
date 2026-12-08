@@ -1,8 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Prix ' . $brand['name'] . ' ' . $model['name'] . ' d\'occasion au Maroc — Argus Nado')
+@section('title', __('argus.model.seo.title', ['brand' => $brand['name'], 'model' => $model['name']]))
 
 @section('link')
+    @php
+        $priceLabel = ($headline['median'] ?? 0)
+            ? number_format($headline['median'], 0, ',', ' ') . ' MAD'
+            : __('argus.model.seo.price_pending');
+    @endphp
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="fr" href="{{ url()->current() }}?lang=fr">
     <link rel="alternate" hreflang="ar" href="{{ url()->current() }}?lang=ar">
@@ -10,9 +15,9 @@
     @if($is_thin_data ?? false)
         <meta name="robots" content="noindex,follow">
     @endif
-    <meta name="description" content="Prix médian d'une {{ $brand['name'] }} {{ $model['name'] }} d'occasion au Maroc — {{ ($headline['median'] ?? 0) ? number_format($headline['median'], 0, ',', ' ') . ' MAD' : 'données en cours de constitution' }}, fourchette et comparables basés sur les annonces NADO actives.">
-    <meta property="og:title" content="Prix {{ $brand['name'] }} {{ $model['name'] }} d'occasion au Maroc — Argus Nado">
-    <meta property="og:description" content="Médiane, fourchette et comparables basés sur les annonces NADO actives.">
+    <meta name="description" content="{{ __('argus.model.seo.description', ['brand' => $brand['name'], 'model' => $model['name'], 'price' => $priceLabel]) }}">
+    <meta property="og:title" content="{{ __('argus.model.seo.og_title', ['brand' => $brand['name'], 'model' => $model['name']]) }}">
+    <meta property="og:description" content="{{ __('argus.model.seo.og_description') }}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
 @endsection
@@ -69,33 +74,37 @@
 
 <div class="arg-wrap">
     <div class="arg-crumb">
-        <a href="{{ route('argus.index') }}">Argus</a>
+        <a href="{{ route('argus.index') }}">{{ __('argus.crumb.argus') }}</a>
         · <a href="{{ route('argus.brand', ['brand' => $brand['slug']]) }}">{{ $brand['name'] }}</a>
         · {{ $model['name'] }}
     </div>
 
     @if($is_thin_data)
         <div class="arg-thin">
-            <strong>Données insuffisantes.</strong> Moins de {{ settings('argus.min_listings_to_publish', 10) }} annonces actives pour ce modèle — les chiffres ci-dessous sont indicatifs.
+            <strong>{{ __('argus.model.thin.prefix') }}</strong>
+            {{ __('argus.model.thin.body', ['min' => settings('argus.min_listings_to_publish', 10)]) }}
         </div>
     @endif
 
     <section class="arg-hero">
         <div>
-            <span class="arg-confidence {{ $confidence }}">Confiance {{ $confidence }}</span>
-            <h1>Prix {{ $brand['name'] }} {{ $model['name'] }} au Maroc</h1>
-            <div class="arg-hero-sub">Médianes calculées sur les annonces NADO actives.</div>
+            <span class="arg-confidence {{ $confidence }}">{{ __('argus.model.confidence_label') }} {{ $confidence }}</span>
+            <h1>{{ __('argus.model.hero.title', ['brand' => $brand['name'], 'model' => $model['name']]) }}</h1>
+            <div class="arg-hero-sub">{{ __('argus.model.hero.subtitle') }}</div>
         </div>
         <div class="arg-hero-stat">
             @if($headline['median'])
                 <div class="arg-hero-median">{{ number_format($headline['median'], 0, ',', ' ') }} <span style="font-size:14px; font-weight:700;">MAD</span></div>
                 @if($headline['p25'] && $headline['p75'])
-                    <div class="arg-hero-band">Fourchette : {{ number_format($headline['p25'], 0, ',', ' ') }} – {{ number_format($headline['p75'], 0, ',', ' ') }} MAD</div>
+                    <div class="arg-hero-band">{{ __('argus.model.hero.range', ['min' => number_format($headline['p25'], 0, ',', ' '), 'max' => number_format($headline['p75'], 0, ',', ' ')]) }}</div>
                 @endif
             @else
-                <div class="arg-hero-median" style="font-size:18px;">— pas de médiane disponible</div>
+                <div class="arg-hero-median" style="font-size:18px;">{{ __('argus.model.hero.no_median') }}</div>
             @endif
-            <div class="arg-hero-count">{{ $headline['listings_count'] }} annonces · médiane km {{ $headline['km_median'] ? number_format($headline['km_median'], 0, ',', ' ') . ' km' : '—' }}</div>
+            <div class="arg-hero-count">{{ __('argus.model.hero.count', [
+                'count' => $headline['listings_count'],
+                'km'    => $headline['km_median'] ? number_format($headline['km_median'], 0, ',', ' ') . ' km' : __('argus.model.hero.km_none'),
+            ]) }}</div>
         </div>
     </section>
 
@@ -104,16 +113,16 @@
 
     @if(count($by_year))
     <section class="arg-section">
-        <h2>Prix par année</h2>
+        <h2>{{ __('argus.model.table.title') }}</h2>
         <div style="overflow-x:auto;">
             <table class="arg-table">
                 <thead>
                     <tr>
-                        <th>Année</th>
-                        <th class="num">Annonces</th>
-                        <th class="num">Médiane</th>
-                        <th class="num">Fourchette</th>
-                        <th class="num">Km médian</th>
+                        <th>{{ __('argus.model.table.year') }}</th>
+                        <th class="num">{{ __('argus.model.table.listings') }}</th>
+                        <th class="num">{{ __('argus.model.table.median') }}</th>
+                        <th class="num">{{ __('argus.model.table.range') }}</th>
+                        <th class="num">{{ __('argus.model.table.km') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -146,7 +155,7 @@
 
     @if(count($live_listings))
     <section class="arg-section">
-        <h2>Annonces actives</h2>
+        <h2>{{ __('argus.model.listings_title') }}</h2>
         <div class="arg-listings">
             @foreach($live_listings as $ad)
                 @php
