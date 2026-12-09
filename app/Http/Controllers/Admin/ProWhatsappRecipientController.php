@@ -19,12 +19,12 @@ class ProWhatsappRecipientController extends Controller
             ->orderBy('name')
             ->paginate(50);
 
-        return view('admin.demandes.pros.index', compact('recipients'));
+        return view('admin.whatsapp.pros.index', compact('recipients'));
     }
 
     public function create()
     {
-        return view('admin.demandes.pros.form', [
+        return view('admin.whatsapp.pros.form', [
             'recipient' => new ProWhatsappRecipient(['active' => true]),
         ]);
     }
@@ -33,20 +33,20 @@ class ProWhatsappRecipientController extends Controller
     {
         $data = $this->validatePayload($request);
         ProWhatsappRecipient::create($data);
-        return redirect()->route('admin.demandes.pros.index')
+        return redirect()->route('admin.whatsapp.pros.index')
             ->with('success', 'Pro ajouté à la liste de diffusion.');
     }
 
     public function edit(ProWhatsappRecipient $pro)
     {
-        return view('admin.demandes.pros.form', ['recipient' => $pro]);
+        return view('admin.whatsapp.pros.form', ['recipient' => $pro]);
     }
 
     public function update(Request $request, ProWhatsappRecipient $pro)
     {
         $data = $this->validatePayload($request, $pro->id);
         $pro->update($data);
-        return redirect()->route('admin.demandes.pros.index')
+        return redirect()->route('admin.whatsapp.pros.index')
             ->with('success', 'Pro mis à jour.');
     }
 

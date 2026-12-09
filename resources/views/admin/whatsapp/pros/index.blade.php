@@ -4,13 +4,15 @@
 <div id="main-content">
     <div class="page-heading d-flex justify-content-between align-items-center">
         <div>
-            <h3>Pros WhatsApp — Diffusion des demandes</h3>
+            <h3>Pros WhatsApp — Carnet de diffusion</h3>
             <p class="text-muted mb-0" style="font-size:14px;">
-                Ces numéros reçoivent un message WhatsApp (template Meta) à chaque nouvelle demande acheteur.
-                <a href="{{ route('admin.settings.group','demandes') }}">Configurer le template et activer la diffusion →</a>
+                Carnet unique des professionnels à notifier par WhatsApp (template Meta). Utilisé
+                aujourd'hui pour les nouvelles demandes acheteurs, et demain pour pousser des annonces
+                ou des enchères à ces mêmes numéros.
+                <a href="{{ route('admin.settings.group','demandes') }}">Paramètres de diffusion →</a>
             </p>
         </div>
-        <a href="{{ route('admin.demandes.pros.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.whatsapp.pros.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Ajouter un Pro
         </a>
     </div>
@@ -49,7 +51,7 @@
                                             {{ $r->last_broadcast_at ? $r->last_broadcast_at->diffForHumans() : '—' }}
                                         </td>
                                         <td class="text-center">
-                                            <form method="POST" action="{{ route('admin.demandes.pros.toggle', $r->id) }}" class="d-inline">
+                                            <form method="POST" action="{{ route('admin.whatsapp.pros.toggle', $r->id) }}" class="d-inline">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm {{ $r->active ? 'btn-success' : 'btn-secondary' }}">
                                                     {{ $r->active ? 'ON' : 'OFF' }}
@@ -57,8 +59,8 @@
                                             </form>
                                         </td>
                                         <td class="text-end">
-                                            <a href="{{ route('admin.demandes.pros.edit', $r->id) }}" class="btn btn-sm btn-outline-primary">Éditer</a>
-                                            <form method="POST" action="{{ route('admin.demandes.pros.destroy', $r->id) }}" class="d-inline"
+                                            <a href="{{ route('admin.whatsapp.pros.edit', $r->id) }}" class="btn btn-sm btn-outline-primary">Éditer</a>
+                                            <form method="POST" action="{{ route('admin.whatsapp.pros.destroy', $r->id) }}" class="d-inline"
                                                   onsubmit="return confirm('Supprimer ce Pro de la liste de diffusion ?');">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>

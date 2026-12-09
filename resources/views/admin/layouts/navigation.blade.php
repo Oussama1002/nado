@@ -94,22 +94,11 @@
 
                     {{-- Demandes --}}
                     @if(admin_can('demandes'))
-                    <li @class(['sidebar-item has-sub', 'active' => str_contains($current_route , "demandes.")])>
-                        <a href="#" class='sidebar-link'>
+                    <li @class(['sidebar-item', 'active' => str_contains($current_route , "demandes.")])>
+                        <a href="{{ route('admin.demandes.index') }}" class='sidebar-link'>
                             <i class="bi bi-megaphone"></i>
                             <span>Demandes</span>
                         </a>
-                        <ul class="submenu">
-                            <li class="submenu-item {{ $current_route === 'admin.demandes.index' ? 'active' : '' }}">
-                                <a href="{{ route('admin.demandes.index') }}" class="submenu-link">Toutes les demandes</a>
-                            </li>
-                            <li class="submenu-item {{ str_contains($current_route, 'admin.demandes.pros.') ? 'active' : '' }}">
-                                <a href="{{ route('admin.demandes.pros.index') }}" class="submenu-link">Pros WhatsApp</a>
-                            </li>
-                            <li class="submenu-item">
-                                <a href="{{ route('admin.settings.group', 'demandes') }}" class="submenu-link">Paramètres diffusion</a>
-                            </li>
-                        </ul>
                     </li>
                     @endif
 
@@ -137,8 +126,8 @@
                     @php
                         $waUnread = \App\Models\WhatsAppConversation::sum('unread_count');
                     @endphp
-                    <li @class(['sidebar-item', 'active' => str_contains($current_route , "whatsapp.")])>
-                        <a href="{{ route('admin.whatsapp.index') }}" class='sidebar-link'>
+                    <li @class(['sidebar-item has-sub', 'active' => str_contains($current_route , "whatsapp.")])>
+                        <a href="#" class='sidebar-link'>
                             <i class="bi bi-whatsapp text-success"></i>
                             <span>WhatsApp
                                 @if($waUnread > 0)
@@ -146,6 +135,17 @@
                                 @endif
                             </span>
                         </a>
+                        <ul class="submenu">
+                            <li class="submenu-item {{ $current_route === 'admin.whatsapp.index' ? 'active' : '' }}">
+                                <a href="{{ route('admin.whatsapp.index') }}" class="submenu-link">Inbox</a>
+                            </li>
+                            <li class="submenu-item {{ str_contains($current_route, 'admin.whatsapp.pros.') ? 'active' : '' }}">
+                                <a href="{{ route('admin.whatsapp.pros.index') }}" class="submenu-link">Pros WhatsApp</a>
+                            </li>
+                            <li class="submenu-item {{ str_contains($current_route, 'admin.whatsapp.templates.') ? 'active' : '' }}">
+                                <a href="{{ route('admin.whatsapp.templates.index') }}" class="submenu-link">Templates</a>
+                            </li>
+                        </ul>
                     </li>
                     <li @class(['sidebar-item', 'active' => str_contains($current_route , "integrations.")])>
                         <a href="{{ route('admin.integrations.index') }}" class='sidebar-link'>

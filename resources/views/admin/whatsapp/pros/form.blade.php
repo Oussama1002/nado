@@ -21,8 +21,8 @@
                         @endif
 
                         <form method="POST" action="{{ $recipient->exists
-                                ? route('admin.demandes.pros.update', $recipient->id)
-                                : route('admin.demandes.pros.store') }}">
+                                ? route('admin.whatsapp.pros.update', $recipient->id)
+                                : route('admin.whatsapp.pros.store') }}">
                             @csrf
                             @if($recipient->exists) @method('PUT') @endif
 
@@ -70,7 +70,7 @@
                                 <button type="submit" class="btn btn-primary">
                                     {{ $recipient->exists ? 'Enregistrer' : 'Ajouter' }}
                                 </button>
-                                <a href="{{ route('admin.demandes.pros.index') }}" class="btn btn-outline-secondary">Annuler</a>
+                                <a href="{{ route('admin.whatsapp.pros.index') }}" class="btn btn-outline-secondary">Annuler</a>
                             </div>
                         </form>
                     </div>

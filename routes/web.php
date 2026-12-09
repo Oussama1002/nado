@@ -657,6 +657,18 @@ Route::prefix('admin/whatsapp')->name('admin.whatsapp.')
         Route::get('/', [\App\Http\Controllers\Admin\WhatsAppInboxController::class, 'index'])->name('index');
         Route::post('/start', [\App\Http\Controllers\Admin\WhatsAppInboxController::class, 'start'])->name('start');
 
+        // Pros WhatsApp — carnet des numéros destinataires de diffusions
+        // (nouvelles demandes acheteur, mais aussi push d'annonces ou d'enchères).
+        // Doit précéder la route param /{conversation} pour que "pros" ne soit pas
+        // capturé comme un ID de conversation.
+        Route::get('pros',                    [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'index'])->name('pros.index');
+        Route::get('pros/create',             [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'create'])->name('pros.create');
+        Route::post('pros',                   [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'store'])->name('pros.store');
+        Route::get('pros/{pro}/edit',         [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'edit'])->name('pros.edit');
+        Route::put('pros/{pro}',              [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'update'])->name('pros.update');
+        Route::post('pros/{pro}/toggle',      [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'toggle'])->name('pros.toggle');
+        Route::delete('pros/{pro}',           [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'destroy'])->name('pros.destroy');
+
         // Templates (modèles) gérés directement sur Meta.
         Route::get('/templates', [\App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'index'])->name('templates.index');
         // Diagnostics des notifications WhatsApp proactives — utilisé pour vérifier
@@ -716,17 +728,6 @@ Route::prefix('demandes')->name('demandes.')->group(function () {
 Route::prefix('admin/demandes')->name('admin.demandes.')
     ->middleware(['auth:admin', 'module.access'])
     ->group(function () {
-        // Pros WhatsApp — carnet des destinataires de la diffusion template Meta.
-        // Doit précéder la route param /{demande} pour que "pros" ne soit pas
-        // capturé comme un ID de demande.
-        Route::get('pros',                       [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'index'])->name('pros.index');
-        Route::get('pros/create',                [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'create'])->name('pros.create');
-        Route::post('pros',                      [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'store'])->name('pros.store');
-        Route::get('pros/{pro}/edit',            [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'edit'])->name('pros.edit');
-        Route::put('pros/{pro}',                 [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'update'])->name('pros.update');
-        Route::post('pros/{pro}/toggle',         [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'toggle'])->name('pros.toggle');
-        Route::delete('pros/{pro}',              [\App\Http\Controllers\Admin\ProWhatsappRecipientController::class, 'destroy'])->name('pros.destroy');
-
         Route::get('/',                   [DemandeAdminController::class, 'index'])->name('index');
         Route::get('/pending',            [DemandeAdminController::class, 'pending'])->name('pending');
         Route::post('/{demande}/approve', [DemandeAdminController::class, 'approve'])->name('approve');
