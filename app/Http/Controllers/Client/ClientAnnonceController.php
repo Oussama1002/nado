@@ -409,6 +409,40 @@ $annonce->save();
     /**
      * Remove the specified resource from storage.
      */
+    /**
+     * Client : définit une photo (ligne media) comme image principale de son
+     * annonce. Vérifie que l'annonce et la photo appartiennent bien au client
+     * connecté (via phone).
+     */
+    public function setPrimaryImage(Request $request, $id)
+    {
+        $clientPhone = Auth::guard('client')->user()->phone;
+        $annonce = Annonces::where('id', $id)
+            ->where('phone', $clientPhone)
+            ->firstOrFail();
+
+        $mediaId = (int) $request->input('media_id');
+        $media = Media::where('id', $mediaId)
+            ->where('annonces_id', $annonce->id)
+            ->first();
+
+        if (! $media) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Photo introuvable.'], 404);
+            }
+            return back()->with('error', __('messages.cannonce.primary_not_found'));
+        }
+
+        $annonce->primary_media_id = $media->id;
+        $annonce->save();
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'primary_media_id' => $media->id]);
+        }
+
+        return back()->with('success', __('messages.cannonce.primary_updated'));
+    }
+
     public function destroy(string $id)
     {
         // Only the owner (annonces are linked to clients by phone) can delete

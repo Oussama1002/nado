@@ -127,6 +127,8 @@ Route::post('/client/verify-whatsapp/resend', [\App\Http\Controllers\Client\Auth
 // Inside auth:client group
 Route::middleware(['auth:client'])->prefix('client')->name('client.')->group(function () {
     Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+    // Photo principale (affichée sur la carte + 1re du détail). Doit précéder la resource.
+    Route::post('annonces/{id}/primary-image', [ClientAnnonceController::class, 'setPrimaryImage'])->name('annonces.setPrimary');
     Route::resource('annonces', ClientAnnonceController::class); // <-- this should exist
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites');
@@ -452,6 +454,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::get('annonces/archive', [AnnoncesController::class, 'archive'])->name('annonces.archive');
     Route::patch('annonces/{id}/restore', [AnnoncesController::class, 'restore'])->name('annonces.restore');
     Route::delete('annonces/{id}/force-delete', [AnnoncesController::class, 'forceDelete'])->name('annonces.forceDelete');
+    // Photos : suppression d'une photo + définition de l'image principale (carte + détail).
+    Route::post('annonces/{id}/deleteImage', [AnnoncesController::class, 'deleteImage'])->name('annonces.deleteImage');
+    Route::post('annonces/{id}/primary-image', [AnnoncesController::class, 'setPrimaryImage'])->name('annonces.setPrimary');
     Route::resource('annonces', AnnoncesController::class);
 
     // Argus Nado — ops dashboard

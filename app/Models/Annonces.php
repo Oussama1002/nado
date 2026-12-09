@@ -19,6 +19,7 @@ protected $fillable = [
     'prix',
     'mark',
     'images', // ✅ add this line
+    'primary_media_id',
 
     'modele',
     'matricule',
@@ -178,6 +179,60 @@ protected $fillable = [
         return $this->hasMany(Media::class, 'annonces_id');
     }
 
+    /**
+     * Image principale choisie par l'utilisateur (vendeur ou admin). Peut être
+     * null : dans ce cas on retombe sur la 1re photo via les helpers ci-dessous.
+     */
+    public function primaryMedia()
+    {
+        return $this->belongsTo(Media::class, 'primary_media_id');
+    }
+
+    /**
+     * Nom du fichier de l'image principale, avec cascade de fallbacks :
+     *   1. primary_media_id → Media.name (choix explicite utilisateur)
+     *   2. 1er élément du tableau $this->images (ancienne colonne JSON)
+     *   3. 1re ligne de la relation media
+     *   4. null (la vue décide du placeholder).
+     */
+    public function primaryImageName(): ?string
+    {
+        if ($this->primary_media_id) {
+            $pm = $this->relationLoaded('primaryMedia') ? $this->primaryMedia : $this->primaryMedia()->first();
+            if ($pm && ! empty($pm->name)) {
+                return $pm->name;
+            }
+        }
+
+        $imgs = $this->images;
+        for ($i = 0; $i < 2 && is_string($imgs); $i++) {
+            $imgs = json_decode($imgs, true);
+        }
+        if (is_array($imgs)) {
+            $first = collect($imgs)->first(fn ($v) => is_string($v) && $v !== '');
+            if ($first) {
+                return $first;
+            }
+        }
+
+        $firstMedia = $this->relationLoaded('media') ? $this->media->first() : $this->media()->first();
+        return $firstMedia && ! empty($firstMedia->name) ? $firstMedia->name : null;
+    }
+
+    /**
+     * Retourne la collection des médias triée pour mettre l'image principale
+     * en 1re position. Utile pour la galerie du détail.
+     */
+    public function mediaOrdered()
+    {
+        $items = $this->relationLoaded('media') ? $this->media : $this->media()->get();
+        if (! $this->primary_media_id) {
+            return $items;
+        }
+        $pid = (int) $this->primary_media_id;
+        return $items->sortBy(fn ($m) => $m->id === $pid ? 0 : 1)->values();
+    }
+
     public function entretiens()
     {
         return $this->hasMany(Entretien::class, 'annonce_id');
@@ -265,15 +320,12 @@ public function videoAd()
     }
 
 
-    // Corrigé : utilise la relation media au lieu de décoder $this->media qui n'est pas un JSON
+    // Corrigé : utilise la relation media au lieu de décoder $this->media qui n'est pas un JSON.
+    // Respecte primary_media_id (choix utilisateur) avec fallback sur la 1re photo.
     public function pathImageAds()
     {
-        $first = $this->media()->first();
-        if ($first && !empty($first->name)) {
-            return $first->name;
-        }
-
-        return 'phonedef.jpg';
+        $name = $this->primaryImageName();
+        return $name ?: 'phonedef.jpg';
     }
 
     /**

@@ -313,6 +313,83 @@ document.addEventListener("DOMContentLoaded", function () {
 
 </div>
 
+@if($annonce->media && $annonce->media->count() > 0)
+<div class="form-group mt-4">
+    <label class="d-flex align-items-center" style="gap:8px;">
+        <i class="fas fa-star" style="color:#eab308;"></i>
+        {{ __('messages.cannonce.primary_image') }}
+        <small class="text-muted" style="font-weight:normal;">{{ __('messages.cannonce.primary_image_help') }}</small>
+    </label>
+    <style>
+        .cl-primary-grid { display:flex; flex-wrap:wrap; gap:10px; }
+        .cl-primary-item { position:relative; width:140px; border:2px solid #e5e7eb; border-radius:10px; overflow:hidden; background:#fff; }
+        .cl-primary-item img { width:100%; height:100px; object-fit:cover; display:block; }
+        .cl-primary-item.is-primary { border-color:#eab308; box-shadow:0 0 0 2px rgba(234,179,8,.25); }
+        .cl-primary-item .star-badge {
+            position:absolute; top:6px; left:6px; background:#eab308; color:#fff;
+            font-size:11px; padding:2px 7px; border-radius:4px; font-weight:600; display:none;
+        }
+        .cl-primary-item.is-primary .star-badge { display:inline-block; }
+        .cl-primary-item .cl-set-btn {
+            display:block; width:100%; border:0; padding:7px 4px; font-size:12px;
+            background:#f3f4f6; color:#374151; cursor:pointer; border-top:1px solid #e5e7eb;
+        }
+        .cl-primary-item .cl-set-btn:hover { background:#eab308; color:#fff; }
+        .cl-primary-item.is-primary .cl-set-btn { background:#eab308; color:#fff; cursor:default; }
+    </style>
+    <div class="cl-primary-grid" id="clPrimaryGrid">
+        @foreach ($annonce->media as $m)
+            <div class="cl-primary-item {{ $annonce->primary_media_id == $m->id ? 'is-primary' : '' }}" data-media-id="{{ $m->id }}">
+                <span class="star-badge">★ {{ __('messages.cannonce.primary') }}</span>
+                <img src="{{ asset('storage/ads/'.$m->name) }}" alt="">
+                <button type="button" class="cl-set-btn">
+                    {{ $annonce->primary_media_id == $m->id ? '✓ '.__('messages.cannonce.primary_image') : __('messages.cannonce.set_as_primary') }}
+                </button>
+            </div>
+        @endforeach
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function(){
+        const grid = document.getElementById('clPrimaryGrid');
+        if (!grid) return;
+        const url = "{{ route('client.annonces.setPrimary', $annonce->id) }}";
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
+        const txtSet  = @json(__('messages.cannonce.set_as_primary'));
+        const txtDone = '✓ ' + @json(__('messages.cannonce.primary_image'));
+        grid.addEventListener('click', function(e){
+            const btn = e.target.closest('.cl-set-btn');
+            if (!btn) return;
+            const item = btn.closest('.cl-primary-item');
+            if (item.classList.contains('is-primary')) return;
+            const mediaId = item.getAttribute('data-media-id');
+            btn.disabled = true;
+            const prev = btn.textContent;
+            btn.textContent = '...';
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type':'application/x-www-form-urlencoded', 'X-Requested-With':'XMLHttpRequest', 'Accept':'application/json' },
+                body: '_token=' + encodeURIComponent(token) + '&media_id=' + encodeURIComponent(mediaId)
+            }).then(r => r.json()).then(resp => {
+                if (resp && resp.ok) {
+                    grid.querySelectorAll('.cl-primary-item').forEach(it => {
+                        it.classList.remove('is-primary');
+                        const b = it.querySelector('.cl-set-btn');
+                        if (b) { b.textContent = txtSet; b.disabled = false; }
+                    });
+                    item.classList.add('is-primary');
+                    btn.textContent = txtDone;
+                    btn.disabled = true;
+                } else {
+                    btn.textContent = prev; btn.disabled = false;
+                    alert((resp && resp.message) || 'Erreur');
+                }
+            }).catch(() => { btn.textContent = prev; btn.disabled = false; });
+        });
+    });
+</script>
+@endif
+
 
 {{-- Modal packs --}}
 <div class="modal fade" id="packModal" tabindex="-1">

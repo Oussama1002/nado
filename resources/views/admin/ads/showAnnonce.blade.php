@@ -380,6 +380,47 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @if($ads->exists && $ads->media && $ads->media->count() > 0)
+                                    <div class="col-12 col-md-12 my-2">
+                                        <div class="form-group col">
+                                            <label class="d-flex align-items-center gap-2" style="gap:8px;">
+                                                <i class="fas fa-star" style="color:#eab308;"></i>
+                                                Image principale
+                                                <small class="text-muted" style="font-weight:normal;">(affichée sur la carte et en 1re position du détail)</small>
+                                            </label>
+                                            <style>
+                                                .primary-media-grid { display:flex; flex-wrap:wrap; gap:10px; }
+                                                .primary-media-item { position:relative; width:130px; border:2px solid #e5e7eb; border-radius:8px; overflow:hidden; background:#fff; }
+                                                .primary-media-item img { width:100%; height:95px; object-fit:cover; display:block; }
+                                                .primary-media-item.is-primary { border-color:#eab308; box-shadow:0 0 0 2px rgba(234,179,8,.25); }
+                                                .primary-media-item .star-badge {
+                                                    position:absolute; top:4px; left:4px; background:#eab308; color:#fff;
+                                                    font-size:11px; padding:2px 6px; border-radius:4px; font-weight:600;
+                                                    display:none; align-items:center; gap:3px;
+                                                }
+                                                .primary-media-item.is-primary .star-badge { display:inline-flex; }
+                                                .primary-media-item .set-primary-btn {
+                                                    display:block; width:100%; border:0; padding:6px 4px; font-size:12px;
+                                                    background:#f3f4f6; color:#374151; cursor:pointer; border-top:1px solid #e5e7eb;
+                                                }
+                                                .primary-media-item .set-primary-btn:hover { background:#eab308; color:#fff; }
+                                                .primary-media-item.is-primary .set-primary-btn { background:#eab308; color:#fff; cursor:default; }
+                                            </style>
+                                            <div class="primary-media-grid" id="primaryMediaGrid">
+                                                @foreach ($ads->media as $m)
+                                                    <div class="primary-media-item {{ $ads->primary_media_id == $m->id ? 'is-primary' : '' }}" data-media-id="{{ $m->id }}">
+                                                        <span class="star-badge"><i class="fas fa-star"></i> Principale</span>
+                                                        <img src="{{ asset('storage/ads/'.$m->name) }}" alt="">
+                                                        <button type="button" class="set-primary-btn">
+                                                            {{ $ads->primary_media_id == $m->id ? '✓ Image principale' : 'Définir comme principale' }}
+                                                        </button>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            <small class="text-muted d-block mt-1">Si aucune n'est définie, la 1re photo sera utilisée automatiquement.</small>
+                                        </div>
+                                    </div>
+                                    @endif
                                     <div class="col-6 my-2">
                                         <div class="form-group">
                                             <label for="image">image</label>
@@ -586,6 +627,42 @@ $(document).ready(function(){
            }
         });
     });
+
+    // Image principale : POST ajax, puis mise à jour de l'UI sans rechargement.
+    @if($ads->exists)
+    $('#primaryMediaGrid').on('click', '.set-primary-btn', function(){
+        const item = $(this).closest('.primary-media-item');
+        if (item.hasClass('is-primary')) return; // déjà principale
+        const mediaId = item.data('media-id');
+        const $btn = $(this);
+        const prevText = $btn.text();
+        $btn.prop('disabled', true).text('...');
+        $.ajax({
+            url: "{{ route('admin.annonces.setPrimary', $ads->id) }}",
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                "_token": "{{ csrf_token() }}",
+                "media_id": mediaId
+            },
+            success: function(resp){
+                if (resp && resp.ok) {
+                    $('#primaryMediaGrid .primary-media-item').removeClass('is-primary')
+                        .find('.set-primary-btn').text('Définir comme principale').prop('disabled', false);
+                    item.addClass('is-primary');
+                    item.find('.set-primary-btn').text('✓ Image principale').prop('disabled', true);
+                } else {
+                    $btn.text(prevText).prop('disabled', false);
+                    alert((resp && resp.message) || 'Erreur');
+                }
+            },
+            error: function(){
+                $btn.text(prevText).prop('disabled', false);
+                alert('Erreur réseau.');
+            }
+        });
+    });
+    @endif
 
 
     });

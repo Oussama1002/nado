@@ -561,9 +561,51 @@ return to_route('annonces.index')->with('success', 'Success update brand')->with
     public function deleteImage($id)
     {
         $media = Media::find($id);
+        if (! $media) {
+            return '0';
+        }
+
+        // Si on supprime l'image principale, on efface la référence côté annonce
+        // pour que le fallback reprenne la main sur les cartes et le détail.
+        Annonces::where('primary_media_id', $media->id)
+            ->update(['primary_media_id' => null]);
+
         $media->delete();
 
         return '1';
+    }
+
+    /**
+     * Admin : définit une photo (ligne de la table media) comme image principale
+     * d'une annonce. Cette image est affichée en 1re position sur la carte et
+     * sur la page détail. Idempotent, invalide le cache pleine-page LiteSpeed.
+     */
+    public function setPrimaryImage(Request $request, $annonceId)
+    {
+        $annonce = Annonces::findOrFail($annonceId);
+        $mediaId = (int) $request->input('media_id');
+
+        $media = Media::where('id', $mediaId)
+            ->where('annonces_id', $annonce->id)
+            ->first();
+
+        if (! $media) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Photo introuvable.'], 404);
+            }
+            return back()->with('error', 'Photo introuvable.');
+        }
+
+        $annonce->primary_media_id = $media->id;
+        $annonce->save();
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'primary_media_id' => $media->id])
+                ->withHeaders(self::LS_PURGE);
+        }
+
+        return back()->with('success', 'Image principale mise à jour.')
+            ->withHeaders(self::LS_PURGE);
     }
 
     public function resizeImage($imagefile, $title, $idAds): string

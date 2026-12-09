@@ -1662,6 +1662,13 @@ return [
     ],
 
     'cannonce' => [
+        // Image principale (affichée sur la carte et en 1re position du détail).
+        'primary_image'       => 'Image principale',
+        'primary_image_help'  => '(affichée sur la carte et en 1re position du détail)',
+        'primary'             => 'Principale',
+        'set_as_primary'      => 'Définir comme principale',
+        'primary_updated'     => 'Image principale mise à jour.',
+        'primary_not_found'   => 'Photo introuvable.',
         'create_title'    => 'Créer une annonce',
         'create_subtitle' => 'Ajoutez une annonce depuis votre espace.',
         'h1_create'       => 'Créer une Annonce',

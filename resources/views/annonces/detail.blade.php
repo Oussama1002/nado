@@ -14,10 +14,9 @@
     }
 
     // Photo principale pour l'aperçu de partage (WhatsApp/Facebook) — même logique
-    // que la galerie : images[0] sinon la 1re photo de la relation media.
-    $ogImageName = (is_array($annonce->images) && count($annonce->images) > 0)
-        ? $annonce->images[0]
-        : optional($annonce->media->first())->name;
+    // que la galerie : image principale (primary_media_id) sinon images[0] sinon
+    // 1re photo de la relation media.
+    $ogImageName = $annonce->primaryImageName();
     $ogImage = $ogImageName
         ? asset('storage/ads/' . $ogImageName)
         : asset('storage/logos/UAfjepY72Xe7grWDva9cqSlRFsRKNZPV3HBDbBP1.png');
@@ -2531,14 +2530,34 @@
                 <div class="gallery-section">
                     <div class="main-image-container" id="mainDisplay">
                         @php
+                            // Image principale : choix utilisateur (primary_media_id) prioritaire,
+                            // sinon 1re de la liste. On réordonne la galerie en conséquence pour que
+                            // la photo principale soit la 1re vignette active.
+                            $primaryName = $annonce->primaryImageName();
+
                             $hasImages = is_array($annonce->images) && count($annonce->images) > 0;
-                            $mainImage = null;
+                            $galleryImages = []; // tableau de noms de fichiers pour le mode images[]
+                            $galleryMedia  = null; // collection ordonnée pour le mode media[]
+
                             if ($hasImages) {
-                                $mainImage = asset('storage/ads/' . $annonce->images[0]);
-                            } elseif ($annonce->media->count() > 0) {
-                                $mainImage = asset('storage/ads/' . $annonce->media->first()->name);
+                                $galleryImages = array_values(array_filter($annonce->images, 'is_string'));
+                                if ($primaryName && in_array($primaryName, $galleryImages, true)) {
+                                    $galleryImages = array_values(array_merge(
+                                        [$primaryName],
+                                        array_filter($galleryImages, fn ($n) => $n !== $primaryName)
+                                    ));
+                                }
+                            } else {
+                                $galleryMedia = $annonce->mediaOrdered();
                             }
-                            $imageCount = $hasImages ? count($annonce->images) : $annonce->media->count();
+
+                            $mainImage = null;
+                            if ($hasImages && !empty($galleryImages)) {
+                                $mainImage = asset('storage/ads/' . $galleryImages[0]);
+                            } elseif (! $hasImages && $galleryMedia && $galleryMedia->count() > 0) {
+                                $mainImage = asset('storage/ads/' . $galleryMedia->first()->name);
+                            }
+                            $imageCount = $hasImages ? count($galleryImages) : ($galleryMedia ? $galleryMedia->count() : 0);
 
                             // Helper : tire un ID YouTube 11-char d'un champ
                             // (ID brut, URL watch?v=, youtu.be/, embed/, shorts/, v/).
@@ -2589,12 +2608,12 @@
                             <div class="live-view-thumbnail" onclick="document.querySelector('.thumb-video').click()">
                                 @php
                                     $thumbImage = null;
-                                    if ($hasImages && count($annonce->images) > 1) {
-                                        $thumbImage = asset('storage/ads/' . $annonce->images[1]);
-                                    } elseif ($hasImages && count($annonce->images) > 0) {
-                                        $thumbImage = asset('storage/ads/' . $annonce->images[0]);
-                                    } elseif (!$hasImages && $annonce->media->count() > 0) {
-                                        $thumbImage = asset('storage/ads/' . $annonce->media->first()->name);
+                                    if ($hasImages && count($galleryImages) > 1) {
+                                        $thumbImage = asset('storage/ads/' . $galleryImages[1]);
+                                    } elseif ($hasImages && count($galleryImages) > 0) {
+                                        $thumbImage = asset('storage/ads/' . $galleryImages[0]);
+                                    } elseif (!$hasImages && $galleryMedia && $galleryMedia->count() > 0) {
+                                        $thumbImage = asset('storage/ads/' . $galleryMedia->first()->name);
                                     } else {
                                         $thumbImage = asset('assets/images/default-car.jpg');
                                     }
@@ -2619,12 +2638,12 @@
 
                     <div class="thumbnails" id="thumbnailContainer">
                         @if ($hasImages)
-                            @foreach ($annonce->images as $index => $img)
+                            @foreach ($galleryImages as $index => $img)
                                 <img src="{{ asset('storage/ads/' . $img) }}" data-index="{{ $index }}"
                                     data-type="image" class="thumb {{ $index === 0 ? 'active' : '' }}">
                             @endforeach
-                        @else
-                            @foreach ($annonce->media as $index => $media)
+                        @elseif ($galleryMedia)
+                            @foreach ($galleryMedia as $index => $media)
                                 <img src="{{ asset('storage/ads/' . $media->name) }}"
                                     data-index="{{ $index }}"
                                     data-type="image" class="thumb {{ $index === 0 ? 'active' : '' }}">
@@ -3523,11 +3542,11 @@
         document.addEventListener('DOMContentLoaded', () => {
             const mediaList = [];
             @if ($hasImages)
-                @foreach ($annonce->images as $img)
+                @foreach ($galleryImages as $img)
                     mediaList.push({ type: 'image', src: "{{ asset('storage/ads/' . $img) }}" });
                 @endforeach
-            @else
-                @foreach ($annonce->media as $m)
+            @elseif ($galleryMedia)
+                @foreach ($galleryMedia as $m)
                     mediaList.push({ type: 'image', src: "{{ asset('storage/ads/' . $m->name) }}" });
                 @endforeach
             @endif
