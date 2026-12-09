@@ -77,6 +77,8 @@ class Client extends Authenticatable
         'otp_expires_at',
         'tokens_balance',
         'unlimited_tokens',
+        'last_login_at',
+        'login_count',
     ];
 
     protected $casts = [
@@ -85,6 +87,8 @@ class Client extends Authenticatable
         'caution_reminder_sent_at' => 'datetime',
         'tokens_balance'           => 'integer',
         'unlimited_tokens'         => 'boolean',
+        'last_login_at'            => 'datetime',
+        'login_count'              => 'integer',
     ];
 
     /** Admin-granted full access: paid features never debit this client. */

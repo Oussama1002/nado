@@ -74,6 +74,12 @@ class VerifyWhatsAppController extends Controller
 
         // Log the client in
         Auth::guard('client')->login($client);
+        try {
+            $client->forceFill([
+                'last_login_at' => now(),
+                'login_count'   => (int) ($client->login_count ?? 0) + 1,
+            ])->saveQuietly();
+        } catch (\Throwable $e) { /* best-effort */ }
 
         return redirect()->route('index')
             ->with('success', 'Bienvenue sur NADO ! Votre compte est maintenant activé.');

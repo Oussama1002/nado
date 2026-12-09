@@ -25,7 +25,9 @@ class ClientController extends Controller
             ->where('type', '!=', 'flotte&enchere')
             ->latest()
             ->get();
-        return view('admin.clients.index', compact('clients'));
+        // Compteurs d'activité par client (1 requête par module, pas N+1).
+        $stats = app(\App\Services\ClientActivityService::class)->bulkStats($clients);
+        return view('admin.clients.index', compact('clients', 'stats'));
     }
 
     /** Liste dédiée des clients Auto Enchère (type flotte&enchere). */
@@ -148,8 +150,11 @@ public function updateType(Request $request, $id)
     }
     public function show($id)
     {
-        $client = Client::findOrFail($id);
-        return view('admin.clients.show', compact('client'));
+        $client   = Client::findOrFail($id);
+        $service  = app(\App\Services\ClientActivityService::class);
+        $stats    = $service->stats($client);
+        $timeline = $service->timeline($client, 80);
+        return view('admin.clients.show', compact('client', 'stats', 'timeline'));
     }
     
     public function destroy($id)

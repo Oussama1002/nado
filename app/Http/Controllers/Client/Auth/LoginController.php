@@ -47,6 +47,13 @@ public function login(Request $request) {
 
     if (Auth::guard('client')->attempt($credentials)) {
         $client = Auth::guard('client')->user();
+        // Trace de connexion pour l'historique admin (fire-and-forget).
+        try {
+            $client->forceFill([
+                'last_login_at' => now(),
+                'login_count'   => (int) ($client->login_count ?? 0) + 1,
+            ])->saveQuietly();
+        } catch (\Throwable $e) { /* ne bloque jamais la connexion */ }
 
         if (!$client->is_verified) {
             Auth::guard('client')->logout();

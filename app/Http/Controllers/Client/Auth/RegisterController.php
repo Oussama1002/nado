@@ -233,6 +233,12 @@ class RegisterController extends Controller
         $this->notifyAdminNewClient($client);
 
         Auth::guard('client')->login($client);
+        try {
+            $client->forceFill([
+                'last_login_at' => now(),
+                'login_count'   => 1,
+            ])->saveQuietly();
+        } catch (\Throwable $e) { /* best-effort */ }
 
         return redirect()->route('client.dashboard')
             ->with('success', 'Votre compte a été créé avec succès.');

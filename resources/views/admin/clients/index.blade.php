@@ -20,7 +20,9 @@
 
                 <th>Entreprise</th>
 
-                <th>Date d’inscription</th>
+                <th>Inscription</th>
+                <th>Dernière connexion</th>
+                <th style="min-width:180px;">Activité</th>
                 <th>Coins</th>
                 <th>Accès illimité</th>
                 <th>Action</th>
@@ -38,7 +40,49 @@
 
                     <td>{{ $client->company }}</td>
 
-                    <td>{{ $client->created_at->format('d/m/Y') }}</td>
+                    <td><small>{{ $client->created_at->format('d/m/Y') }}</small></td>
+                    <td>
+                        @if($client->last_login_at)
+                            <small title="{{ $client->last_login_at->format('d/m/Y H:i') }}">
+                                {{ $client->last_login_at->diffForHumans() }}
+                                <span class="text-muted d-block" style="font-size:11px;">({{ (int) $client->login_count }} connexion{{ ((int)$client->login_count) > 1 ? 's' : '' }})</span>
+                            </small>
+                        @else
+                            <span class="text-muted">—</span>
+                        @endif
+                    </td>
+                    <td>
+                        @php $s = $stats[$client->id] ?? []; @endphp
+                        <div class="d-flex flex-wrap gap-1" style="max-width:260px;">
+                            @if(($s['annonces'] ?? 0) > 0)
+                                <span class="badge bg-primary" title="Annonces déposées"><i class="bi bi-car-front"></i> {{ $s['annonces'] }}</span>
+                            @endif
+                            @if(($s['demandes'] ?? 0) > 0)
+                                <span class="badge bg-info" title="Demandes acheteur"><i class="bi bi-megaphone"></i> {{ $s['demandes'] }}</span>
+                            @endif
+                            @if(($s['estimations'] ?? 0) > 0)
+                                <span class="badge bg-secondary" title="Estimations"><i class="bi bi-calculator"></i> {{ $s['estimations'] }}</span>
+                            @endif
+                            @if(($s['reprises'] ?? 0) > 0)
+                                <span class="badge bg-warning text-dark" title="Reprises"><i class="bi bi-arrow-left-right"></i> {{ $s['reprises'] }}</span>
+                            @endif
+                            @if(($s['financements'] ?? 0) > 0)
+                                <span class="badge bg-success" title="Financements"><i class="bi bi-cash-coin"></i> {{ $s['financements'] }}</span>
+                            @endif
+                            @if(($s['legal_checks'] ?? 0) > 0)
+                                <span class="badge bg-dark" title="Vérifs légales"><i class="bi bi-shield-check"></i> {{ $s['legal_checks'] }}</span>
+                            @endif
+                            @if(($s['encheres'] ?? 0) > 0)
+                                <span class="badge bg-danger" title="Enchères placées"><i class="bi bi-hammer"></i> {{ $s['encheres'] }}</span>
+                            @endif
+                            @if(($s['propositions'] ?? 0) > 0)
+                                <span class="badge bg-info" title="Propositions sur demandes"><i class="bi bi-chat-left-text"></i> {{ $s['propositions'] }}</span>
+                            @endif
+                            @if(array_sum($s) === 0)
+                                <span class="text-muted" style="font-size:12px;">Aucune activité</span>
+                            @endif
+                        </div>
+                    </td>
                     <td class="text-center">
                         <span class="badge bg-primary" style="font-size:13px;">
                             {{ $client->unlimited_tokens ? '∞' : number_format((int) $client->tokens_balance, 0, ',', ' ') }}
