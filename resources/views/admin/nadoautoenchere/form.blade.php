@@ -29,9 +29,9 @@
                 </div>
                 <div class="card-content">
                     <div class="card-body">
-          <form 
-    action="{{ $encheres->exists ? route('admin.nadoautoenchere.update', $encheres->id) : route('admin.nadoautoenchere.store') }}" 
-    method="POST" 
+          <form id="enchereAdminForm"
+    action="{{ $encheres->exists ? route('admin.nadoautoenchere.update', $encheres->id) : route('admin.nadoautoenchere.store') }}"
+    method="POST"
     enctype="multipart/form-data">
     @csrf
     @method($encheres->exists ? 'PUT' : 'POST')
@@ -72,7 +72,7 @@
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6 my-2">
-                                        @include('admin.partials.input', ["class" => 'col', "label" => "Téléphone" , "type" => "text",  "value" => $encheres->phone, "name" => 'phone', ])
+                                        @include('admin.partials.input', ["class" => 'col', "label" => "Téléphone" , "type" => "text",  "value" => $encheres->phone, "name" => 'phone', "required" => !$encheres->exists, ])
                                     </div>
                                     <script>
                                         // Sélection d'un client → remplit automatiquement le téléphone.
@@ -88,14 +88,15 @@
                                         })();
                                     </script>
                                     <div class="col-12 col-md-6 my-2">
-                                        @include('admin.partials.input', ["class" => 'col', "label" => "Prix" , "type" => "text",  "value" => $encheres->prix, "name" => 'prix', ])
+                                        @include('admin.partials.input', ["class" => 'col', "label" => "Prix" , "type" => "text",  "value" => $encheres->prix, "name" => 'prix', "required" => !$encheres->exists, ])
                                     </div>
                                     <div class="col-6 my-2">
     <div class="form-group">
         <label for="brand-select">Marque</label>
         <select id="brand-select"
                 name="mark"
-                class="form-control @error('mark') is-invalid @enderror">
+                class="form-control @error('mark') is-invalid @enderror"
+                @if(!$encheres->exists) required @endif>
             <option value="">Sélectionnez une marque</option>
             @foreach($brands as $brand)
                 <option value="{{ $brand->id }}"
@@ -115,7 +116,8 @@
         <label for="model-select">Modèle</label>
         <select id="model-select"
                 name="modele"
-                class="form-control @error('modele') is-invalid @enderror">
+                class="form-control @error('modele') is-invalid @enderror"
+                @if(!$encheres->exists) required @endif>
             <option value="">Sélectionnez un modèle</option>
             {{-- Les modèles seront chargés dynamiquement par JS --}}
         </select>
@@ -593,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6 my-2">
-                                        @include('admin.partials.input', ["class" => 'col', "label" => "Titre" , "type" => "text",  "value" => $encheres->titre, "name" => 'titre', ])
+                                        @include('admin.partials.input', ["class" => 'col', "label" => "Titre" , "type" => "text",  "value" => $encheres->titre, "name" => 'titre', "required" => !$encheres->exists, ])
                                     </div>
 
                                     <div class="col-12 col-md-6 my-2">
@@ -720,17 +722,62 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                    
                                     <div class="col-12 d-flex justify-content-center">
-                                        <button type="submit" class="btn btn-primary me-1 mb-1">
-                                            @if ($encheres->exists)
-                                                Update
-                                            @else
-                                                Add new Annonce
-                                            @endif
+                                        <button id="enchereSubmitBtn" type="submit" class="btn btn-primary me-1 mb-1" data-label-idle="@if($encheres->exists)Update@else Add new Annonce @endif" data-label-busy="Enregistrement en cours…">
+                                            <span class="btn-spinner" aria-hidden="true" style="display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:btnspin .7s linear infinite;"></span>
+                                            <span class="btn-label">@if ($encheres->exists) Update @else Add new Annonce @endif</span>
                                         </button>
+                                        <style>@keyframes btnspin { to { transform: rotate(360deg); } }
+                                        #enchereAdminForm.is-submitting { pointer-events: none; opacity: .75; }
+                                        #enchereSubmitBtn[disabled] { cursor: wait; }</style>
                                     </div>
                                 </div>
                             </div>
                         </form>
+                        <script>
+                        // Validation client + anti double-submit pour le formulaire enchère.
+                        // Si un champ requis est vide, le navigateur affiche son message natif
+                        // sur le champ fautif (aucun rechargement, aucun aller-retour serveur).
+                        // Sinon on verrouille le bouton pendant l'upload (plusieurs secondes).
+                        (function () {
+                            const form = document.getElementById('enchereAdminForm');
+                            const btn  = document.getElementById('enchereSubmitBtn');
+                            if (!form || !btn) return;
+                            const spinner = btn.querySelector('.btn-spinner');
+                            const label   = btn.querySelector('.btn-label');
+                            const busyTxt = btn.getAttribute('data-label-busy') || 'Enregistrement…';
+                            const idleTxt = (btn.getAttribute('data-label-idle') || (label ? label.textContent : '')).trim();
+                            let submitting = false;
+                            function setBusy(on) {
+                                submitting = !!on;
+                                if (on) {
+                                    form.classList.add('is-submitting');
+                                    btn.setAttribute('disabled','disabled');
+                                    btn.setAttribute('aria-busy','true');
+                                    if (spinner) spinner.style.display = 'inline-block';
+                                    if (label) label.textContent = busyTxt;
+                                } else {
+                                    form.classList.remove('is-submitting');
+                                    btn.removeAttribute('disabled');
+                                    btn.removeAttribute('aria-busy');
+                                    if (spinner) spinner.style.display = 'none';
+                                    if (label) label.textContent = idleTxt;
+                                }
+                            }
+                            form.addEventListener('submit', function (e) {
+                                if (submitting) { e.preventDefault(); return false; }
+                                if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                                    // Champ(s) requis vide(s) → on ne part PAS au serveur.
+                                    form.reportValidity();
+                                    e.preventDefault();
+                                    return false;
+                                }
+                                setBusy(true);
+                            });
+                            window.addEventListener('pageshow', function (e) {
+                                if (e.persisted) setBusy(false);
+                            });
+                        })();
+                        </script>
                     </div>
                 </div>
             </div>

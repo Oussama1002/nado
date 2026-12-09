@@ -521,6 +521,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (form) {
         form.addEventListener("submit", async function (e) {
+            // Garde-fou : si un champ requis est vide, on laisse le navigateur
+            // afficher son message natif sur le bon champ — PAS de rechargement
+            // de page, PAS de spinner. On intercepte avant la probe matricule.
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                if (typeof window.setAnnonceSubmitting === 'function') {
+                    window.setAnnonceSubmitting(false);
+                }
+                // reportValidity() ouvre la bulle d'erreur + focus le champ.
+                form.reportValidity();
+                e.preventDefault();
+                return;
+            }
+
             const mat = matriculeInput.value.trim();
             if (!mat) return; // matricule optional
             if (lastChecked && lastChecked.mat === mat && !lastChecked.taken) return;
@@ -534,6 +547,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
                 matriculeInput.scrollIntoView({ behavior: "smooth", block: "center" });
                 matriculeInput.focus();
+                return;
+            }
+            // Avant la soumission programmatique (qui bypass la validation
+            // HTML5 native), on refait un contrôle. Les navigateurs ne
+            // déclenchent pas `required` sur un `form.submit()` scripté : sans
+            // ce garde-fou, un champ requis vide partait quand même au serveur
+            // et causait le rechargement complet de la page.
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                if (typeof window.setAnnonceSubmitting === 'function') {
+                    window.setAnnonceSubmitting(false);
+                }
+                form.reportValidity();
                 return;
             }
             form.submit();
