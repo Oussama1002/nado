@@ -13,7 +13,15 @@ class AdsRequest extends FormRequest
 
     public function isAdmin(): bool
     {
-        return auth()->check() && auth()->user()->role === 'admin';
+        // Les admins s'authentifient via le guard « admin » (pas le guard
+        // par défaut « web »). On teste d'abord ce guard ; on retombe sur le
+        // guard par défaut au cas où (environnements de test, scripts, etc.).
+        if (auth('admin')->check()) {
+            return true;
+        }
+        $u = auth()->user();
+        return $u && (($u->role ?? null) === 'admin'
+            || (method_exists($u, 'hasRole') && $u->hasRole('admin')));
     }
 
     public function rules(): array
@@ -27,7 +35,10 @@ class AdsRequest extends FormRequest
             'prix'       => [$isCreate ? 'required' : 'nullable', 'numeric'],
             'mark'       => [$isCreate ? 'required' : 'nullable', 'string'],
             'modele'     => [$isCreate ? 'required' : 'nullable', 'string'],
-            'matricule'  => [$isCreate ? 'required' : 'nullable', 'string'],
+            // Matricule : requis uniquement pour les créations côté client.
+            // Côté admin, on autorise la création d'annonces sans matricule
+            // (véhicules neufs, concession, import en attente d'immatriculation, etc.).
+            'matricule'  => [($isCreate && ! $isAdmin) ? 'required' : 'nullable', 'string'],
             'city'       => [$isCreate ? 'required' : 'nullable', 'string'],
             'year'       => [$isCreate ? 'required' : 'nullable', 'numeric'],
             'km'         => [$isCreate ? 'required' : 'nullable', 'numeric'],
