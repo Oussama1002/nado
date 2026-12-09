@@ -20,7 +20,7 @@
                 </div>
                 <div class="card-content">
                     <div class="card-body">
-                        <form action="{{ route($ads->exists ? 'admin.annonces.update' : 'admin.annonces.store' , $ads) }}"  method="post" class="form form-vertical" enctype="multipart/form-data">
+                        <form id="annonceAdminForm" action="{{ route($ads->exists ? 'admin.annonces.update' : 'admin.annonces.store' , $ads) }}"  method="post" class="form form-vertical" enctype="multipart/form-data">
                             @csrf
                             @method($ads->exists ? 'PUT' : 'POST')
                             @php $req = !$ads->exists; @endphp
@@ -527,6 +527,11 @@ document.addEventListener("DOMContentLoaded", function () {
             e.preventDefault();
             await probe(mat);
             if (lastChecked && lastChecked.taken) {
+                // Matricule déjà pris : on libère le bouton "Enregistrement…"
+                // pour que l'admin puisse corriger et resoumettre.
+                if (typeof window.setAnnonceSubmitting === 'function') {
+                    window.setAnnonceSubmitting(false);
+                }
                 matriculeInput.scrollIntoView({ behavior: "smooth", block: "center" });
                 matriculeInput.focus();
                 return;
@@ -537,17 +542,63 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
                                     <div class="col-12 d-flex justify-content-center">
-                                        <button type="submit" class="btn btn-primary me-1 mb-1">
-                                            @if ($ads->exists)
-                                                Update
-                                            @else
-                                                Add new Annonce
-                                            @endif
+                                        <button id="annonceSubmitBtn" type="submit" class="btn btn-primary me-1 mb-1" data-label-idle="@if($ads->exists)Update@else Add new Annonce @endif" data-label-busy="Enregistrement en cours…">
+                                            <span class="btn-spinner" aria-hidden="true" style="display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:btnspin .7s linear infinite;"></span>
+                                            <span class="btn-label">@if ($ads->exists) Update @else Add new Annonce @endif</span>
                                         </button>
+                                        <style>@keyframes btnspin { to { transform: rotate(360deg); } }
+                                        #annonceAdminForm.is-submitting { pointer-events: none; opacity: .75; }
+                                        #annonceSubmitBtn[disabled] { cursor: wait; }</style>
                                     </div>
                                 </div>
                             </div>
                         </form>
+                        <script>
+                        // UX : empêcher les doubles-soumissions de la fiche annonce.
+                        // L'upload d'images + vidéos + rapport peut prendre plusieurs secondes.
+                        // Sans retour visuel, l'admin reclique → l'annonce est enregistrée 2 fois
+                        // (ou l'update est envoyé 2 fois) et la page semble figée. On affiche un
+                        // spinner, on désactive le bouton et on bloque la soumission répétée.
+                        (function () {
+                            const form = document.getElementById('annonceAdminForm');
+                            const btn  = document.getElementById('annonceSubmitBtn');
+                            if (!form || !btn) return;
+
+                            const spinner = btn.querySelector('.btn-spinner');
+                            const label   = btn.querySelector('.btn-label');
+                            const busyTxt = btn.getAttribute('data-label-busy') || 'Enregistrement…';
+                            const idleTxt = (btn.getAttribute('data-label-idle') || label.textContent).trim();
+                            let submitting = false;
+
+                            window.setAnnonceSubmitting = function (on) {
+                                submitting = !!on;
+                                if (on) {
+                                    form.classList.add('is-submitting');
+                                    btn.setAttribute('disabled', 'disabled');
+                                    btn.setAttribute('aria-busy', 'true');
+                                    if (spinner) spinner.style.display = 'inline-block';
+                                    if (label) label.textContent = busyTxt;
+                                } else {
+                                    form.classList.remove('is-submitting');
+                                    btn.removeAttribute('disabled');
+                                    btn.removeAttribute('aria-busy');
+                                    if (spinner) spinner.style.display = 'none';
+                                    if (label) label.textContent = idleTxt;
+                                }
+                            };
+
+                            form.addEventListener('submit', function (e) {
+                                if (submitting) { e.preventDefault(); return false; }
+                                window.setAnnonceSubmitting(true);
+                            });
+
+                            // Si l'utilisateur revient par le cache (bouton retour du navigateur),
+                            // la page garde parfois le bouton désactivé : on le réinitialise.
+                            window.addEventListener('pageshow', function (e) {
+                                if (e.persisted) window.setAnnonceSubmitting(false);
+                            });
+                        })();
+                        </script>
                     </div>
                 </div>
             </div>

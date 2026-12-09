@@ -18,7 +18,7 @@
                 </div>
                 <div class="card-content">
                     <div class="card-body">
-                        <form action="{{ route($ads->exists ? 'admin.annonces.update' : 'admin.annonces.store' , $ads) }}"  method="post" class="form form-vertical" enctype="multipart/form-data">
+                        <form id="annonceAdminForm" action="{{ route($ads->exists ? 'admin.annonces.update' : 'admin.annonces.store' , $ads) }}"  method="post" class="form form-vertical" enctype="multipart/form-data">
                             @csrf
                             @method($ads->exists ? 'PUT' : 'POST')
                             <div class="form-body">
@@ -551,17 +551,55 @@
                                         @include('admin.partials.input', ["class" => 'col', "label" => "CO2" , "type" => "text",  "value" => $ads->co2, "name" => 'co2', ])
                                     </div>
                                     <div class="col-12 d-flex justify-content-center">
-                                        <button type="submit" class="btn btn-primary me-1 mb-1">
-                                            @if ($ads->exists)
-                                                Update
-                                            @else
-                                                Add new Annonce
-                                            @endif
+                                        <button id="annonceSubmitBtn" type="submit" class="btn btn-primary me-1 mb-1" data-label-idle="@if($ads->exists)Update@else Add new Annonce @endif" data-label-busy="Enregistrement en cours…">
+                                            <span class="btn-spinner" aria-hidden="true" style="display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:btnspin .7s linear infinite;"></span>
+                                            <span class="btn-label">@if ($ads->exists) Update @else Add new Annonce @endif</span>
                                         </button>
+                                        <style>@keyframes btnspin { to { transform: rotate(360deg); } }
+                                        #annonceAdminForm.is-submitting { pointer-events: none; opacity: .75; }
+                                        #annonceSubmitBtn[disabled] { cursor: wait; }</style>
                                     </div>
                                 </div>
                             </div>
                         </form>
+                        <script>
+                        // Anti double-submit admin : l'upload de photos peut durer plusieurs
+                        // secondes ; sans feedback l'admin reclique et l'annonce est enregistrée
+                        // deux fois. On désactive le bouton + spinner dès le premier submit.
+                        (function () {
+                            const form = document.getElementById('annonceAdminForm');
+                            const btn  = document.getElementById('annonceSubmitBtn');
+                            if (!form || !btn) return;
+                            const spinner = btn.querySelector('.btn-spinner');
+                            const label   = btn.querySelector('.btn-label');
+                            const busyTxt = btn.getAttribute('data-label-busy') || 'Enregistrement…';
+                            const idleTxt = (btn.getAttribute('data-label-idle') || (label ? label.textContent : '')).trim();
+                            let submitting = false;
+                            window.setAnnonceSubmitting = function (on) {
+                                submitting = !!on;
+                                if (on) {
+                                    form.classList.add('is-submitting');
+                                    btn.setAttribute('disabled','disabled');
+                                    btn.setAttribute('aria-busy','true');
+                                    if (spinner) spinner.style.display = 'inline-block';
+                                    if (label) label.textContent = busyTxt;
+                                } else {
+                                    form.classList.remove('is-submitting');
+                                    btn.removeAttribute('disabled');
+                                    btn.removeAttribute('aria-busy');
+                                    if (spinner) spinner.style.display = 'none';
+                                    if (label) label.textContent = idleTxt;
+                                }
+                            };
+                            form.addEventListener('submit', function (e) {
+                                if (submitting) { e.preventDefault(); return false; }
+                                window.setAnnonceSubmitting(true);
+                            });
+                            window.addEventListener('pageshow', function (e) {
+                                if (e.persisted) window.setAnnonceSubmitting(false);
+                            });
+                        })();
+                        </script>
                     </div>
                 </div>
             </div>
