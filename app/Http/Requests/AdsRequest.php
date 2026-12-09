@@ -35,10 +35,9 @@ class AdsRequest extends FormRequest
             'prix'       => [$isCreate ? 'required' : 'nullable', 'numeric'],
             'mark'       => [$isCreate ? 'required' : 'nullable', 'string'],
             'modele'     => [$isCreate ? 'required' : 'nullable', 'string'],
-            // Matricule : requis uniquement pour les créations côté client.
-            // Côté admin, on autorise la création d'annonces sans matricule
-            // (véhicules neufs, concession, import en attente d'immatriculation, etc.).
-            'matricule'  => [($isCreate && ! $isAdmin) ? 'required' : 'nullable', 'string'],
+            // Matricule : toujours optionnel (admin ET client). On couvre les
+            // véhicules neufs, les imports en attente d'immatriculation, etc.
+            'matricule'  => ['nullable', 'string'],
             'city'       => [$isCreate ? 'required' : 'nullable', 'string'],
             'year'       => [$isCreate ? 'required' : 'nullable', 'numeric'],
             'km'         => [$isCreate ? 'required' : 'nullable', 'numeric'],
