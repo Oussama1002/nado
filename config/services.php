@@ -46,6 +46,18 @@ return [
         'webhook_app_secret'   => env('WHATSAPP_WEBHOOK_APP_SECRET'),
     ],
 
+    // Facebook Graph API — publication automatique des nouvelles demandes
+    // sur la Page NADO (les Groupes ne sont plus postables via l'API depuis
+    // le retrait de `publish_to_groups` par Meta en 2020). Les valeurs
+    // "officielles" se saisissent plutôt dans Admin > Paramètres > Demandes
+    // (clés demandes.facebook_page_id / demandes.facebook_page_access_token) ;
+    // ce bloc sert de fallback env pour les scripts et le testing.
+    'facebook' => [
+        'page_id'             => env('FACEBOOK_PAGE_ID'),
+        'page_access_token'   => env('FACEBOOK_PAGE_ACCESS_TOKEN'),
+        'graph_api_version'   => env('FACEBOOK_GRAPH_API_VERSION', 'v21.0'),
+    ],
+
     // Telegram bot — used to broadcast new demandes to a channel.
     // bot_token: token from @BotFather (secret, never commit).
     // demandes_chat: destination channel. For a public channel, the @username

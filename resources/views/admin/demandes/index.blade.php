@@ -87,6 +87,10 @@
                                                 <a href="{{ route('demandes.show', $d->id) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Voir">
                                                     <i class="bi bi-eye"></i>
                                                 </a>
+                                                <button type="button" class="btn btn-sm btn-outline-success" title="Partager (WhatsApp Channel / Facebook)"
+                                                        onclick="(function(id){var r=document.getElementById('share-'+id);r.style.display=r.style.display==='none'?'table-row':'none';})({{ $d->id }});">
+                                                    <i class="bi bi-share"></i>
+                                                </button>
                                                 @if($d->status !== 'approved')
                                                     <form method="POST" action="{{ route('admin.demandes.approve', $d->id) }}" class="d-inline">
                                                         @csrf
@@ -183,6 +187,45 @@
                                                         </table>
                                                     </div>
                                                 @endif
+                                            </td>
+                                        </tr>
+                                        {{-- Dropdown row: ready-to-share message (WhatsApp Channel + Facebook group manual copy) --}}
+                                        @php
+                                            $shareMsg = $d->share_message
+                                                ?: app(\App\Services\DemandeBroadcaster::class)->buildShareMessage($d);
+                                            $waShareUrl = 'https://wa.me/?text=' . rawurlencode($shareMsg);
+                                            $fbShareUrl = 'https://www.facebook.com/sharer/sharer.php?u=' . urlencode(route('demandes.show', $d->id));
+                                        @endphp
+                                        <tr id="share-{{ $d->id }}" style="display:none;background:#f0fdf4;">
+                                            <td colspan="9" style="padding:14px 20px;">
+                                                <h6 class="mb-2" style="font-weight:700;">
+                                                    <i class="bi bi-share"></i> Partager — demande #{{ $d->id }}
+                                                </h6>
+                                                <textarea id="share-txt-{{ $d->id }}" readonly rows="8"
+                                                    class="form-control" style="font-family:monospace;font-size:13px;background:#fff;">{{ $shareMsg }}</textarea>
+                                                <div class="mt-2 d-flex flex-wrap gap-2">
+                                                    <button type="button" class="btn btn-sm btn-success"
+                                                            onclick="(function(id){var t=document.getElementById('share-txt-'+id);t.select();try{document.execCommand('copy');this.innerHTML='&#10003; Copié';}catch(e){alert('Impossible de copier automatiquement.');}this.disabled=true;setTimeout(()=>{this.disabled=false;this.innerHTML='<i class="bi bi-whatsapp"></i> Copier pour la chaîne WhatsApp';},2200);}).call(this,{{ $d->id }});">
+                                                        <i class="bi bi-whatsapp"></i> Copier pour la chaîne WhatsApp
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-primary"
+                                                            onclick="(function(id){var t=document.getElementById('share-txt-'+id);t.select();try{document.execCommand('copy');this.innerHTML='&#10003; Copié';}catch(e){}this.disabled=true;setTimeout(()=>{this.disabled=false;this.innerHTML='<i class="bi bi-facebook"></i> Copier pour un groupe Facebook';},2200);}).call(this,{{ $d->id }});">
+                                                        <i class="bi bi-facebook"></i> Copier pour un groupe Facebook
+                                                    </button>
+                                                    <a href="{{ $waShareUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">
+                                                        <i class="bi bi-whatsapp"></i> Ouvrir WhatsApp
+                                                    </a>
+                                                    <a href="{{ $fbShareUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-facebook"></i> Partager via Facebook
+                                                    </a>
+                                                </div>
+                                                <small class="text-muted d-block mt-2">
+                                                    Astuce : la diffusion WhatsApp vers les Pros et le post sur la Page Facebook sont
+                                                    automatiques à chaque nouvelle demande (si activés dans
+                                                    <a href="{{ route('admin.settings.group','demandes') }}">Paramètres → Demandes</a>).
+                                                    Les Chaînes WhatsApp et les Groupes Facebook ne proposent pas d\'API publique : d\'où
+                                                    ce bouton copier-coller.
+                                                </small>
                                             </td>
                                         </tr>
                                     @empty

@@ -145,6 +145,33 @@ class SettingsSeeder extends Seeder
                 ['auto_extend_minutes', 'int', 2, 'Prolongation auto (minutes)'],
             ],
 
+            // ──────────── demandes (diffusion multi-canaux) ──────────────
+            // Nouvelle demande acheteur → broadcast WhatsApp (template Meta)
+            // vers les numéros "Pros" + post Facebook Page + message prêt-
+            // à-coller pour la chaîne WhatsApp (pas d'API Channels).
+            'demandes' => [
+                ['broadcast_whatsapp_enabled', 'bool', false,
+                    'Diffusion WhatsApp vers les numéros Pros activée',
+                    true, false,
+                    'Nécessite un template Meta approuvé + une liste de Pros (Admin > Demandes > Pros WhatsApp).'],
+                ['whatsapp_template_name', 'string', '',
+                    'Nom exact du template Meta approuvé (ex. nouvelle_demande_pros)',
+                    false, false],
+                ['whatsapp_template_lang', 'string', 'fr',
+                    'Langue du template (code BCP-47, ex. fr, ar, en)',
+                    false, false],
+                ['broadcast_facebook_enabled', 'bool', false,
+                    'Publication automatique sur la Page Facebook NADO activée',
+                    true, false,
+                    'Les Groupes ne sont plus postables via l\'API depuis 2020 : on utilise le message prêt-à-coller.'],
+                ['facebook_page_id', 'string', '',
+                    'ID numérique de la Page Facebook NADO',
+                    false, false],
+                ['facebook_page_access_token', 'string', '',
+                    'Page Access Token Facebook (long-lived, scope pages_manage_posts)',
+                    false, true],
+            ],
+
             // ──────────── community (confiance & contenu) ────────────────
             'community' => [
                 ['seller_reviews', 'bool', false, 'Avis vendeurs / notes étoiles'],

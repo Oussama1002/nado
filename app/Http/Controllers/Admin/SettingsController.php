@@ -26,6 +26,7 @@ class SettingsController extends Controller
         'enchere'    => ['label' => 'Auto-Enchère live',       'icon' => 'bi-lightning-charge'],
         'discovery'  => ['label' => 'Découverte acheteur',     'icon' => 'bi-search-heart'],
         'community'  => ['label' => 'Communauté & contenu',    'icon' => 'bi-chat-square-heart'],
+        'demandes'   => ['label' => 'Demandes — Diffusion',    'icon' => 'bi-megaphone-fill'],
         'finance'    => ['label' => 'Financement',             'icon' => 'bi-cash-coin'],
         'leads'      => ['label' => 'Leads & Wallet',          'icon' => 'bi-envelope-paper'],
         'ads'        => ['label' => 'Publicité',               'icon' => 'bi-megaphone'],

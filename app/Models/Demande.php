@@ -12,7 +12,7 @@ class Demande extends Model
         'client_id', 'nom', 'telephone', 'email',
         'brand_id', 'modele_id', 'ville_id', 'color_id',
         'year_min', 'year_max', 'price_min', 'price_max', 'km_max',
-        'boite', 'carburant', 'raw_query', 'comment',
+        'boite', 'carburant', 'raw_query', 'comment', 'share_message',
         'status', 'source', 'ip_hash', 'expires_at',
     ];
 

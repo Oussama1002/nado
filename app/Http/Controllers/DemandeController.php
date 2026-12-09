@@ -276,6 +276,15 @@ class DemandeController extends Controller
         // 5 s hard timeout, failures logged but never bubble up).
         $this->notifyTelegramDemande($demande);
 
+        // Diffusion multi-canaux (WhatsApp Pros via template Meta + Facebook
+        // Page + stockage du message de partage pour la chaîne WhatsApp).
+        // Fire-and-forget : jamais bloquant pour l'acheteur qui dépose.
+        try {
+            app(\App\Services\DemandeBroadcaster::class)->broadcast($demande);
+        } catch (\Throwable $e) {
+            Log::warning('DemandeBroadcaster failed: ' . $e->getMessage());
+        }
+
         // Notification admin (contact@nado.ma) à chaque nouvelle demande — même
         // logique best-effort que la notification "proposition" plus bas : un
         // échec SMTP ne doit JAMAIS bloquer la soumission du demandeur.
