@@ -8,18 +8,30 @@
     </div>
 
 
-    <table class="table table-bordered">
+    <style>
+        .enchere-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .enchere-table { width: auto; min-width: 100%; }
+        .enchere-table thead th { white-space: nowrap; vertical-align: middle; background:#f8f9fa; }
+        .enchere-table tbody td { vertical-align: middle; }
+        .enchere-table td.col-activity { min-width: 220px; }
+        .enchere-table td.col-nowrap, .enchere-table th.col-nowrap { white-space: nowrap; }
+    </style>
+
+    <div class="enchere-table-wrap">
+    <table class="table table-bordered enchere-table">
         <thead>
             <tr>
-                <th>#ID</th>
+                <th class="col-nowrap">#ID</th>
                 <th>Nom</th>
                 <th>Entreprise</th>
                 <th>Email</th>
-                <th>Téléphone</th>
+                <th class="col-nowrap">Téléphone</th>
                 <th>Rôle</th>
                 <th>Accès enchères</th>
                 <th>Coins</th>
-                <th>Date d’inscription</th>
+                <th class="col-nowrap">Inscription</th>
+                <th class="col-nowrap">Dernière connexion</th>
+                <th style="min-width:220px;">Activité</th>
                 <th>Action</th>
             </tr>
         </thead>
@@ -38,6 +50,8 @@
                     <div class="mt-1"><small class="text-muted">Illimité</small></div>
                 </td>
                 <td>—</td>
+                <td>—</td>
+                <td><span class="text-muted small">—</span></td>
                 <td><span class="text-muted small">Compte officiel</span></td>
             </tr>
             @endif
@@ -82,7 +96,49 @@
                             <small class="unlimited-label text-muted">{{ $client->unlimited_tokens ? 'Illimité' : 'Standard' }}</small>
                         </div>
                     </td>
-                    <td>{{ $client->created_at->format('d/m/Y') }}</td>
+                    <td class="col-nowrap">{{ $client->created_at->format('d/m/Y') }}</td>
+                    <td class="col-nowrap">
+                        @if($client->last_login_at)
+                            <small title="{{ $client->last_login_at->format('d/m/Y H:i') }}">
+                                {{ $client->last_login_at->diffForHumans() }}
+                                <span class="text-muted d-block" style="font-size:11px;">({{ (int) $client->login_count }} connexion{{ ((int)$client->login_count) > 1 ? 's' : '' }})</span>
+                            </small>
+                        @else
+                            <span class="text-muted">—</span>
+                        @endif
+                    </td>
+                    <td class="col-activity">
+                        @php $s = $stats[$client->id] ?? []; @endphp
+                        <div class="d-flex flex-wrap gap-1" style="max-width:260px;">
+                            @if(($s['annonces'] ?? 0) > 0)
+                                <span class="badge bg-primary" title="Annonces déposées"><i class="bi bi-car-front"></i> {{ $s['annonces'] }}</span>
+                            @endif
+                            @if(($s['demandes'] ?? 0) > 0)
+                                <span class="badge bg-info" title="Demandes acheteur"><i class="bi bi-megaphone"></i> {{ $s['demandes'] }}</span>
+                            @endif
+                            @if(($s['estimations'] ?? 0) > 0)
+                                <span class="badge bg-secondary" title="Estimations"><i class="bi bi-calculator"></i> {{ $s['estimations'] }}</span>
+                            @endif
+                            @if(($s['reprises'] ?? 0) > 0)
+                                <span class="badge bg-warning text-dark" title="Reprises"><i class="bi bi-arrow-left-right"></i> {{ $s['reprises'] }}</span>
+                            @endif
+                            @if(($s['financements'] ?? 0) > 0)
+                                <span class="badge bg-success" title="Financements"><i class="bi bi-cash-coin"></i> {{ $s['financements'] }}</span>
+                            @endif
+                            @if(($s['legal_checks'] ?? 0) > 0)
+                                <span class="badge bg-dark" title="Vérifs légales"><i class="bi bi-shield-check"></i> {{ $s['legal_checks'] }}</span>
+                            @endif
+                            @if(($s['encheres'] ?? 0) > 0)
+                                <span class="badge bg-danger" title="Enchères placées"><i class="bi bi-hammer"></i> {{ $s['encheres'] }}</span>
+                            @endif
+                            @if(($s['propositions'] ?? 0) > 0)
+                                <span class="badge bg-info" title="Propositions sur demandes"><i class="bi bi-chat-left-text"></i> {{ $s['propositions'] }}</span>
+                            @endif
+                            @if(array_sum($s) === 0)
+                                <span class="text-muted" style="font-size:12px;">Aucune activité</span>
+                            @endif
+                        </div>
+                    </td>
                     <td>
                         <a href="{{ route('admin.clients.show', $client->id) }}" class="btn btn-info btn-sm">Voir</a>
                         @if(admin_can('clients','delete'))
@@ -97,11 +153,12 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="10" class="text-center text-muted">Aucun client Auto Enchère pour le moment.</td>
+                    <td colspan="12" class="text-center text-muted">Aucun client Auto Enchère pour le moment.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+    </div>
 </div>
 <script>
 // Valider/retirer l'accès enchères : récupère un jeton CSRF frais avant de

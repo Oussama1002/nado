@@ -8,23 +8,31 @@
     </div>
 
 
-    <table class="table table-bordered">
+    <style>
+        .clients-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .clients-table { width: auto; min-width: 100%; }
+        .clients-table thead th { white-space: nowrap; vertical-align: middle; background:#f8f9fa; }
+        .clients-table tbody td { vertical-align: middle; }
+        .clients-table td.col-activity { min-width: 220px; }
+        .clients-table td.col-nowrap, .clients-table th.col-nowrap { white-space: nowrap; }
+    </style>
+
+    <div class="clients-table-wrap">
+    <table class="table table-bordered clients-table">
         <thead>
             <tr>
-                <th>#ID</th>
+                <th class="col-nowrap">#ID</th>
                 <th>Nom</th>
                 <th>Email</th>
-                <th>Téléphone</th>
-                                <th>Type</th>
+                <th class="col-nowrap">Téléphone</th>
+                <th>Type</th>
                 <th>Rôle enchère</th>
-
                 <th>Entreprise</th>
-
-                <th>Inscription</th>
-                <th>Dernière connexion</th>
-                <th style="min-width:180px;">Activité</th>
+                <th class="col-nowrap">Inscription</th>
+                <th class="col-nowrap">Dernière connexion</th>
+                <th style="min-width:220px;">Activité</th>
                 <th>Coins</th>
-                <th>Accès illimité</th>
+                <th class="col-nowrap">Accès illimité</th>
                 <th>Action</th>
             </tr>
         </thead>
@@ -34,14 +42,12 @@
                     <td>{{ $client->id }}</td>
                     <td>{{ $client->name }}</td>
                     <td>{{ $client->email }}</td>
-                                        <td>{{ $client->phone ?? '-' }}</td>
+                                        <td class="col-nowrap">{{ $client->phone ?? '-' }}</td>
                     <td>{{ $client->type ?? '-' }}</td>
                     <td>{{ $client->ae_role ? ucfirst($client->ae_role) : '-' }}</td>
-
-                    <td>{{ $client->company }}</td>
-
-                    <td><small>{{ $client->created_at->format('d/m/Y') }}</small></td>
-                    <td>
+                    <td>{{ $client->company ?: '-' }}</td>
+                    <td class="col-nowrap"><small>{{ $client->created_at->format('d/m/Y') }}</small></td>
+                    <td class="col-nowrap">
                         @if($client->last_login_at)
                             <small title="{{ $client->last_login_at->format('d/m/Y H:i') }}">
                                 {{ $client->last_login_at->diffForHumans() }}
@@ -51,7 +57,7 @@
                             <span class="text-muted">—</span>
                         @endif
                     </td>
-                    <td>
+                    <td class="col-activity">
                         @php $s = $stats[$client->id] ?? []; @endphp
                         <div class="d-flex flex-wrap gap-1" style="max-width:260px;">
                             @if(($s['annonces'] ?? 0) > 0)
@@ -112,6 +118,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 </div>
 <script>
 document.querySelectorAll('.unlimited-toggle').forEach(checkbox => {

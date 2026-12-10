@@ -1,3 +1,18 @@
+<style>
+    @media (max-width: 575.98px) {
+        .admin-notif-menu {
+            position: fixed !important;
+            top: 56px !important;
+            right: 8px !important;
+            left: 8px !important;
+            inset: 56px 8px auto 8px !important;
+            width: auto !important;
+            max-width: none !important;
+            transform: none !important;
+            margin: 0 !important;
+        }
+    }
+</style>
 <header class="mb-3">
     <nav class="navbar navbar-expand navbar-light navbar-top bg-white shadow-sm">
         <div class="container-fluid d-flex justify-content-between align-items-center">
@@ -41,9 +56,9 @@
                             </span>
                         @endif
                     </a>
-                    <div class="dropdown-menu dropdown-menu-end shadow p-0"
+                    <div class="dropdown-menu dropdown-menu-end shadow p-0 admin-notif-menu"
                          aria-labelledby="adminNotifBell"
-                         style="width: 380px; max-width: 95vw;">
+                         style="width: 380px; max-width: calc(100vw - 16px);">
                         <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
                             <strong class="small text-uppercase text-muted">Notifications</strong>
                             @if(count($adminNotifs) > 0)
