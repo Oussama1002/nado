@@ -43,7 +43,9 @@ class ClientController extends Controller
             ->latest()
             ->get();
 
-        return view('admin.clients.encheres', compact('clients', 'role'));
+        $stats = app(\App\Services\ClientActivityService::class)->bulkStats($clients);
+
+        return view('admin.clients.encheres', compact('clients', 'role', 'stats'));
     }
     public function approval()
     {
