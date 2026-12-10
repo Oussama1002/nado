@@ -6652,6 +6652,219 @@
 })();
 </script>
 {{-- Nado Radio mini-player is injected site-wide by InjectRadioMiniPlayer middleware --}}
+
+{{-- ============================================================
+     First-visit welcome tour — explains each NADO service in a
+     small guided modal, shown only once (localStorage flag).
+     Self-contained HTML/CSS/JS, bilingual FR/AR + RTL-aware.
+     ============================================================ --}}
+@php $__isAr = app()->getLocale() === 'ar'; @endphp
+<div id="nadoTour" aria-hidden="true" role="dialog" aria-labelledby="nadoTourTitle" style="display:none;">
+    <div class="nt-backdrop"></div>
+    <div class="nt-modal" role="document">
+        <button type="button" class="nt-close" id="ntClose" aria-label="{{ $__isAr ? 'إغلاق' : 'Fermer' }}">
+            <i class="bi bi-x-lg"></i>
+        </button>
+
+        <div class="nt-progress"><div class="nt-progress-bar" id="ntProgressBar"></div></div>
+
+        <div class="nt-body">
+            <div class="nt-icon" id="ntIcon"><i class="bi bi-stars"></i></div>
+            <h3 class="nt-title" id="nadoTourTitle"></h3>
+            <p class="nt-desc" id="ntDesc"></p>
+            <a href="#" class="nt-cta" id="ntCta" style="display:none;"></a>
+        </div>
+
+        <div class="nt-footer">
+            <button type="button" class="nt-skip" id="ntSkip">{{ $__isAr ? 'تخطي' : 'Passer' }}</button>
+            <div class="nt-nav">
+                <button type="button" class="nt-prev" id="ntPrev">{{ $__isAr ? 'السابق' : 'Précédent' }}</button>
+                <button type="button" class="nt-next" id="ntNext">{{ $__isAr ? 'التالي' : 'Suivant' }}</button>
+            </div>
+        </div>
+
+        <div class="nt-dots" id="ntDots"></div>
+    </div>
+</div>
+
+<style>
+    #nadoTour { position: fixed; inset: 0; z-index: 10050; }
+    #nadoTour .nt-backdrop { position:absolute; inset:0; background:rgba(10,18,40,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+    #nadoTour .nt-modal {
+        position:relative; max-width:460px; width:calc(100% - 32px);
+        margin:0 auto; top:50%; transform:translateY(-50%);
+        background:#fff; border-radius:20px; overflow:hidden;
+        box-shadow:0 30px 80px rgba(0,0,0,.4);
+        font-family:'Inter', sans-serif;
+        animation: ntPop .35s cubic-bezier(.2,.9,.3,1.2);
+    }
+    @keyframes ntPop { from { opacity:0; transform:translateY(calc(-50% + 20px)) scale(.95); } to { opacity:1; transform:translateY(-50%) scale(1); } }
+    #nadoTour .nt-close {
+        position:absolute; top:12px; {{ $__isAr ? 'left' : 'right' }}:12px; z-index:2;
+        width:36px; height:36px; border-radius:50%; border:none; background:#f3f4f6;
+        color:#111827; display:flex; align-items:center; justify-content:center;
+        cursor:pointer; transition:all .15s;
+    }
+    #nadoTour .nt-close:hover { background:#e5e7eb; }
+    #nadoTour .nt-progress { height:4px; background:#f3f4f6; }
+    #nadoTour .nt-progress-bar {
+        height:100%; width:0%;
+        background:linear-gradient(90deg,#F37021,#1459DD);
+        transition:width .35s ease;
+    }
+    #nadoTour .nt-body { padding:34px 28px 10px; text-align:center; }
+    #nadoTour .nt-icon {
+        width:72px; height:72px; margin:0 auto 18px; border-radius:50%;
+        background:linear-gradient(135deg,#F37021 0%,#ff9557 100%);
+        color:#fff; display:flex; align-items:center; justify-content:center;
+        font-size:34px; box-shadow:0 10px 25px rgba(243,112,33,.35);
+        transition:background .3s;
+    }
+    #nadoTour .nt-icon.var-blue { background:linear-gradient(135deg,#1459DD,#4f82e8); box-shadow:0 10px 25px rgba(20,89,221,.35); }
+    #nadoTour .nt-icon.var-green { background:linear-gradient(135deg,#16a34a,#4ade80); box-shadow:0 10px 25px rgba(22,163,74,.35); }
+    #nadoTour .nt-icon.var-purple { background:linear-gradient(135deg,#7c3aed,#a78bfa); box-shadow:0 10px 25px rgba(124,58,237,.35); }
+    #nadoTour .nt-icon.var-dark { background:linear-gradient(135deg,#0f172a,#334155); box-shadow:0 10px 25px rgba(15,23,42,.35); }
+    #nadoTour .nt-title { font-size:22px; font-weight:800; color:#0f172a; margin:0 0 10px; letter-spacing:-.01em; }
+    #nadoTour .nt-desc { font-size:15px; line-height:1.55; color:#475569; margin:0 0 16px; }
+    #nadoTour .nt-cta {
+        display:inline-block; margin-top:6px; padding:9px 18px; border-radius:10px;
+        background:#0f172a; color:#fff; font-weight:600; font-size:14px;
+        text-decoration:none; transition:all .15s;
+    }
+    #nadoTour .nt-cta:hover { background:#1459DD; transform:translateY(-1px); }
+    #nadoTour .nt-footer {
+        display:flex; justify-content:space-between; align-items:center;
+        padding:14px 24px; border-top:1px solid #f3f4f6; background:#fafafa;
+    }
+    #nadoTour .nt-skip { background:none; border:none; color:#64748b; font-size:13px; cursor:pointer; padding:6px 8px; }
+    #nadoTour .nt-skip:hover { color:#0f172a; }
+    #nadoTour .nt-nav { display:flex; gap:8px; }
+    #nadoTour .nt-prev, #nadoTour .nt-next {
+        border:none; padding:9px 18px; border-radius:10px; font-weight:600; font-size:14px;
+        cursor:pointer; transition:all .15s;
+    }
+    #nadoTour .nt-prev { background:#f3f4f6; color:#0f172a; }
+    #nadoTour .nt-prev:hover { background:#e5e7eb; }
+    #nadoTour .nt-prev:disabled { opacity:.4; cursor:not-allowed; }
+    #nadoTour .nt-next { background:#F37021; color:#fff; }
+    #nadoTour .nt-next:hover { background:#d85e18; }
+    #nadoTour .nt-dots {
+        display:flex; gap:6px; justify-content:center; padding:0 0 16px;
+        background:#fafafa;
+    }
+    #nadoTour .nt-dot { width:6px; height:6px; border-radius:50%; background:#cbd5e1; transition:all .2s; }
+    #nadoTour .nt-dot.active { background:#F37021; width:22px; border-radius:3px; }
+    @media (max-width: 480px) {
+        #nadoTour .nt-modal { border-radius:16px; }
+        #nadoTour .nt-body { padding:28px 20px 8px; }
+        #nadoTour .nt-title { font-size:19px; }
+        #nadoTour .nt-desc { font-size:14px; }
+    }
+    html[dir="rtl"] #nadoTour .nt-title,
+    html[dir="rtl"] #nadoTour .nt-desc { direction:rtl; }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    var STORAGE_KEY = 'nado_welcome_tour_v1';
+    try { if (localStorage.getItem(STORAGE_KEY) === '1') return; } catch (e) { /* storage blocked → still show once */ }
+
+    var isAr = {{ $__isAr ? 'true' : 'false' }};
+    var steps = isAr ? [
+        { icon:'bi bi-stars',           color:'',           title:'مرحباً بك في نادو',       desc:'المنصة المغربية رقم 1 لبيع وشراء السيارات. دعنا نرشدك في 60 ثانية عبر خدماتنا.', cta:'' },
+        { icon:'bi bi-car-front-fill',  color:'var-blue',   title:'الشراء',                 desc:'تصفح آلاف إعلانات السيارات الجديدة والمستعملة من الأفراد والمحترفين، مع فلاتر دقيقة (ماركة، موديل، سعر، مدينة).', cta:{label:'استكشف الإعلانات', href:'{{ route('achat.index') }}'} },
+        { icon:'bi bi-cash-coin',       color:'',           title:'البيع',                  desc:'بيع سيارتك بسرعة : املأ النموذج، أضف الصور، وسيتم عرض إعلانك على آلاف المشترين خلال دقائق.', cta:{label:'انشر إعلانك', href:'{{ route('vente.form') }}'} },
+        { icon:'bi bi-megaphone-fill',  color:'var-purple', title:'الطلبات',                desc:'تبحث عن سيارة محددة ؟ انشر طلبك، وسيقترح عليك المحترفون سيارات تطابق معاييرك مباشرة.', cta:{label:'انشر طلباً', href:'{{ route('demandes.index') }}'} },
+        { icon:'bi bi-arrow-left-right', color:'var-green', title:'الاستبدال',              desc:'استبدل سيارتك القديمة بجديدة : تقييم مجاني وفوري، ونستلم سيارتك مباشرة عند التسليم.', cta:{label:'ابدأ الاستبدال', href:'{{ route('reprise.form') }}'} },
+        { icon:'bi bi-wallet2',         color:'var-green',  title:'التمويل',                desc:'احسب قسطك الشهري في ثوانٍ، وتواصل مع بنوكنا الشريكة للحصول على أفضل عرض تمويل.', cta:{label:'محاكاة التمويل', href:'{{ route('financement.index') }}'} },
+        { icon:'bi bi-hammer',          color:'var-dark',   title:'المزادات (B2B)',         desc:'منصة مخصصة للمحترفين : أسطول، تجار، شركات تأجير. اشترِ وبِع سياراتك عبر المزادات المباشرة.', cta:{label:'اكتشف المزادات', href:'{{ route('nadoautoenchere.prelogin') }}'} },
+        { icon:'bi bi-check-circle-fill', color:'var-green', title:'أنت جاهز !',           desc:'يمكنك إيجاد كل هذه الخدمات في القائمة أعلى الشاشة. استمتع بتجربتك على نادو !', cta:'' }
+    ] : [
+        { icon:'bi bi-stars',           color:'',           title:'Bienvenue sur NADO',      desc:'La 1ère marketplace auto marocaine. On vous fait découvrir nos services en 60 secondes.', cta:'' },
+        { icon:'bi bi-car-front-fill',  color:'var-blue',   title:'Achat',                   desc:'Parcourez des milliers d\'annonces de voitures neuves et d\'occasion, particuliers et pros, avec des filtres précis (marque, modèle, prix, ville).', cta:{label:'Voir les annonces', href:'{{ route('achat.index') }}'} },
+        { icon:'bi bi-cash-coin',       color:'',           title:'Vente',                   desc:'Vendez votre voiture rapidement : remplissez le formulaire, ajoutez des photos, et votre annonce est visible par des milliers d\'acheteurs en quelques minutes.', cta:{label:'Déposer mon annonce', href:'{{ route('vente.form') }}'} },
+        { icon:'bi bi-megaphone-fill',  color:'var-purple', title:'Demandes',                desc:'Vous cherchez une voiture précise ? Postez votre demande et les professionnels vous proposent des voitures qui correspondent directement à vos critères.', cta:{label:'Poster une demande', href:'{{ route('demandes.index') }}'} },
+        { icon:'bi bi-arrow-left-right', color:'var-green', title:'Reprise',                 desc:'Échangez votre ancienne voiture contre une nouvelle : estimation gratuite et instantanée, nous reprenons votre véhicule à la livraison.', cta:{label:'Démarrer une reprise', href:'{{ route('reprise.form') }}'} },
+        { icon:'bi bi-wallet2',         color:'var-green',  title:'Financement',             desc:'Calculez votre mensualité en quelques secondes et contactez nos banques partenaires pour la meilleure offre de crédit auto.', cta:{label:'Simuler mon crédit', href:'{{ route('financement.index') }}'} },
+        { icon:'bi bi-hammer',          color:'var-dark',   title:'Auto-Enchère (B2B)',      desc:'Plateforme réservée aux professionnels : flottes, concessionnaires, loueurs. Achetez et vendez vos véhicules en enchères en direct.', cta:{label:'Découvrir les enchères', href:'{{ route('nadoautoenchere.prelogin') }}'} },
+        { icon:'bi bi-check-circle-fill', color:'var-green', title:'C\'est parti !',         desc:'Vous retrouverez tous ces services dans le menu en haut de l\'écran. Bonne découverte sur NADO !', cta:'' }
+    ];
+
+    var idx = 0;
+    var tour = document.getElementById('nadoTour');
+    var iconEl = document.getElementById('ntIcon');
+    var titleEl = document.getElementById('nadoTourTitle');
+    var descEl = document.getElementById('ntDesc');
+    var ctaEl = document.getElementById('ntCta');
+    var progressEl = document.getElementById('ntProgressBar');
+    var dotsEl = document.getElementById('ntDots');
+    var prevBtn = document.getElementById('ntPrev');
+    var nextBtn = document.getElementById('ntNext');
+
+    // Build dots
+    steps.forEach(function (_, i) {
+        var dot = document.createElement('span');
+        dot.className = 'nt-dot' + (i === 0 ? ' active' : '');
+        dotsEl.appendChild(dot);
+    });
+
+    function render() {
+        var s = steps[idx];
+        iconEl.className = 'nt-icon' + (s.color ? ' ' + s.color : '');
+        iconEl.innerHTML = '<i class="' + s.icon + '"></i>';
+        titleEl.textContent = s.title;
+        descEl.textContent = s.desc;
+        if (s.cta && s.cta.href) {
+            ctaEl.textContent = s.cta.label;
+            ctaEl.href = s.cta.href;
+            ctaEl.style.display = 'inline-block';
+        } else {
+            ctaEl.style.display = 'none';
+        }
+        progressEl.style.width = ((idx + 1) / steps.length * 100) + '%';
+        prevBtn.disabled = idx === 0;
+        nextBtn.textContent = idx === steps.length - 1
+            ? (isAr ? 'لنبدأ !' : 'C\'est parti !')
+            : (isAr ? 'التالي' : 'Suivant');
+        Array.prototype.forEach.call(dotsEl.children, function (d, i) {
+            d.classList.toggle('active', i === idx);
+        });
+    }
+
+    function open() {
+        tour.style.display = 'block';
+        tour.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function close() {
+        tour.style.display = 'none';
+        tour.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        try { localStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
+    }
+
+    prevBtn.addEventListener('click', function () { if (idx > 0) { idx--; render(); } });
+    nextBtn.addEventListener('click', function () {
+        if (idx < steps.length - 1) { idx++; render(); } else { close(); }
+    });
+    document.getElementById('ntSkip').addEventListener('click', close);
+    document.getElementById('ntClose').addEventListener('click', close);
+    tour.querySelector('.nt-backdrop').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (tour.getAttribute('aria-hidden') === 'false') {
+            if (e.key === 'Escape') close();
+            else if (e.key === 'ArrowRight') { if (!isAr) nextBtn.click(); else prevBtn.click(); }
+            else if (e.key === 'ArrowLeft')  { if (!isAr) prevBtn.click(); else nextBtn.click(); }
+        }
+    });
+
+    render();
+    // Small delay so the user briefly sees the homepage before the modal appears.
+    setTimeout(open, 800);
+})();
+</script>
+
 </body>
 
 </html>
