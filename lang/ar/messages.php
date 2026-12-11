@@ -1895,8 +1895,16 @@ return [
         'welcome_title'   => '🎉 مرحبًا بك في NADO!',
         'welcome_text'    => 'تمت إضافة :tokens عملة إلى محفظتك. استمتع بجميع خدماتنا!',
         'welcome_cta'     => 'عرض رصيدي من العملات',
+        'loyalty' => [
+            'banner_title' => '🎁 هدية الوفاء: :tokens عملة مجانًا',
+            'banner_text'  => 'رصيدك وصل إلى صفر. تقديرًا لوفائك، نمنحك :tokens عملة مجانية لمواصلة استخدام NADO.',
+            'banner_cta'   => 'أحصل على :tokens عملة',
+            'claimed'      => '🎉 تمت إضافة :tokens عملة وفاء إلى رصيدك. شكرًا لثقتك!',
+            'not_eligible' => 'هذه الهدية لم تعد متاحة لحسابك.',
+        ],
         'reason' => [
             'signup_bonus'    => 'مكافأة الترحيب',
+            'loyalty_bonus'   => 'هدية الوفاء',
             'purchase'        => 'شحن',
             'spend'           => 'استعمال',
             'refund'          => 'استرجاع',

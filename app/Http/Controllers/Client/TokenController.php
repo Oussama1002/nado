@@ -64,4 +64,26 @@ class TokenController extends Controller
                 'tokens' => $purchase->tokens,
             ]));
     }
+
+    /**
+     * One-time fidelity refill: when a client has spent all their coins, they
+     * can claim 100 free coins (configurable via tokens.loyalty_bonus). The
+     * eligibility + idempotency are enforced in TokenService::grantLoyaltyBonus.
+     */
+    public function claimLoyaltyBonus()
+    {
+        $client  = Auth::guard('client')->user();
+        $amount  = TokenService::loyaltyBonusAmount();
+        $granted = TokenService::grantLoyaltyBonus($client);
+
+        if ($granted) {
+            return redirect()
+                ->route('client.tokens')
+                ->with('success', __('messages.tokens.loyalty.claimed', ['tokens' => $amount]));
+        }
+
+        return redirect()
+            ->route('client.dashboard')
+            ->with('error', __('messages.tokens.loyalty.not_eligible'));
+    }
 }

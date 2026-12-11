@@ -14,11 +14,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class TokenTransaction extends Model
 {
-    public const TYPE_SIGNUP_BONUS = 'signup_bonus';
-    public const TYPE_PURCHASE     = 'purchase';
-    public const TYPE_SPEND        = 'spend';
-    public const TYPE_REFUND       = 'refund';
-    public const TYPE_ADMIN_ADJUST = 'admin_adjust';
+    public const TYPE_SIGNUP_BONUS   = 'signup_bonus';
+    public const TYPE_LOYALTY_BONUS  = 'loyalty_bonus';
+    public const TYPE_PURCHASE       = 'purchase';
+    public const TYPE_SPEND          = 'spend';
+    public const TYPE_REFUND         = 'refund';
+    public const TYPE_ADMIN_ADJUST   = 'admin_adjust';
 
     protected $fillable = [
         'client_id',

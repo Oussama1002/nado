@@ -673,6 +673,46 @@ table.dash-table tr:hover td { background: #fafbfd; }
                 </div>
             @endif
 
+            {{-- ── Fidelity gift banner — shown once when the balance hits 0.
+                 Eligibility (balance=0, has spent, not yet granted) lives in
+                 TokenService::isEligibleForLoyaltyBonus so the check is a
+                 single call here. --}}
+            @if(\App\Services\TokenService::isEligibleForLoyaltyBonus($client))
+                @php($loyaltyAmt = \App\Services\TokenService::loyaltyBonusAmount())
+                <div class="dash-loyalty">
+                    <div class="dash-loyalty-ico">🎁</div>
+                    <div class="dash-loyalty-body">
+                        <h3>{{ __('messages.tokens.loyalty.banner_title', ['tokens' => $loyaltyAmt]) }}</h3>
+                        <p>{{ __('messages.tokens.loyalty.banner_text', ['tokens' => $loyaltyAmt]) }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('client.tokens.loyalty') }}" class="dash-loyalty-form">
+                        @csrf
+                        <button type="submit" class="dash-loyalty-btn">
+                            {{ __('messages.tokens.loyalty.banner_cta', ['tokens' => $loyaltyAmt]) }}
+                        </button>
+                    </form>
+                </div>
+                <style>
+                    .dash-loyalty {
+                        display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+                        background:linear-gradient(135deg,#FDD817 0%,#f59e0b 100%);
+                        color:#0f172a; border-radius:16px; padding:18px 22px; margin:0 0 20px;
+                        box-shadow:0 10px 24px rgba(253,216,23,.3);
+                    }
+                    .dash-loyalty-ico { font-size:40px; line-height:1; flex-shrink:0; }
+                    .dash-loyalty-body { flex:1; min-width:220px; }
+                    .dash-loyalty-body h3 { margin:0 0 4px; font-size:17px; font-weight:900; letter-spacing:-.01em; }
+                    .dash-loyalty-body p  { margin:0; font-size:13.5px; font-weight:600; line-height:1.5; color:#334155; }
+                    .dash-loyalty-form { margin:0; }
+                    .dash-loyalty-btn {
+                        background:#0f172a; color:#fff; border:0; border-radius:12px;
+                        padding:12px 22px; font-weight:800; font-size:14px; cursor:pointer;
+                        font-family:inherit; letter-spacing:.01em; transition:.15s;
+                    }
+                    .dash-loyalty-btn:hover { background:#1e293b; transform:translateY(-1px); }
+                </style>
+            @endif
+
             {{-- ── Stat cards ─────────────────────────────── --}}
             <div class="stat-grid">
                 <div class="stat-card">

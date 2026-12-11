@@ -77,6 +77,8 @@ class SettingsSeeder extends Seeder
             'tokens' => [
                 ['enabled', 'bool', true, 'Système de tokens activé'],
                 ['signup_bonus', 'int', 100, 'Tokens offerts à l\'inscription'],
+                ['loyalty_bonus_enabled', 'bool', true, 'Cadeau fidélité quand le solde tombe à 0'],
+                ['loyalty_bonus', 'int', 100, 'Tokens offerts (fidélité, une seule fois)'],
                 ['cost.estimation', 'int', 20, 'Coût — Estimation / Argus'],
                 ['cost.demande', 'int', 10, 'Coût — Déposer une demande'],
                 ['cost.annonce_premium', 'int', 50, 'Coût — Annonce premium (à l\'approbation)'],

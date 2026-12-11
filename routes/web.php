@@ -143,6 +143,9 @@ Route::middleware(['auth:client'])->prefix('client')->name('client.')->group(fun
     Route::get('/tokens', [\App\Http\Controllers\Client\TokenController::class, 'index'])->name('tokens');
     Route::post('/tokens/checkout', [\App\Http\Controllers\Client\TokenController::class, 'checkout'])
         ->middleware('throttle:10,60')->name('tokens.checkout');
+    // Fidelity refill (one-shot when the balance hits 0) — see TokenService::grantLoyaltyBonus.
+    Route::post('/tokens/loyalty-bonus', [\App\Http\Controllers\Client\TokenController::class, 'claimLoyaltyBonus'])
+        ->middleware('throttle:5,60')->name('tokens.loyalty');
     Route::resource('equipe', \App\Http\Controllers\Client\EquipeController::class);
     Route::resource('nadoautoencheresbid', \App\Http\Controllers\Client\ClientNadoAutoEncheresBidController::class);
 

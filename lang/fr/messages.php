@@ -1901,8 +1901,16 @@ return [
         'welcome_title'   => '🎉 Bienvenue sur NADO !',
         'welcome_text'    => ':tokens coins ont été ajoutés à votre portefeuille. Profitez de toutes nos fonctionnalités !',
         'welcome_cta'     => 'Voir mes coins',
+        'loyalty' => [
+            'banner_title' => '🎁 Cadeau fidélité : :tokens coins offerts',
+            'banner_text'  => 'Votre solde est à zéro. Parce que vous nous êtes fidèle, nous vous offrons :tokens coins gratuits pour continuer à utiliser NADO.',
+            'banner_cta'   => 'Je récupère mes :tokens coins',
+            'claimed'      => '🎉 :tokens coins fidélité ajoutés à votre solde. Merci de votre confiance !',
+            'not_eligible' => 'Ce cadeau fidélité n\'est plus disponible pour votre compte.',
+        ],
         'reason' => [
             'signup_bonus'    => 'Bonus de bienvenue',
+            'loyalty_bonus'   => 'Cadeau fidélité',
             'purchase'        => 'Recharge',
             'spend'           => 'Utilisation',
             'refund'          => 'Remboursement',

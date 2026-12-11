@@ -97,6 +97,96 @@ class TokenService
     }
 
     /**
+     * Fidelity gift: a client who spent all their coins can claim a one-time
+     * free refill (default 100 coins). Eligible when ALL are true:
+     *   - tokens system enabled AND loyalty bonus feature enabled;
+     *   - client is not unlimited;
+     *   - current balance is 0;
+     *   - client has already spent at least once (proves fidelity, blocks
+     *     fresh signups from skipping a top-up);
+     *   - no previous loyalty_bonus ledger row exists (one shot per client).
+     */
+    public static function isEligibleForLoyaltyBonus(Client $client): bool
+    {
+        if (! self::enabled() || ! feature_on('tokens.loyalty_bonus_enabled')) {
+            return false;
+        }
+        if ($client->hasUnlimitedTokens()) {
+            return false;
+        }
+        if ((int) $client->tokens_balance > 0) {
+            return false;
+        }
+
+        $hasSpent = TokenTransaction::where('client_id', $client->id)
+            ->where('type', TokenTransaction::TYPE_SPEND)
+            ->exists();
+        if (! $hasSpent) {
+            return false;
+        }
+
+        $alreadyGranted = TokenTransaction::where('client_id', $client->id)
+            ->where('type', TokenTransaction::TYPE_LOYALTY_BONUS)
+            ->exists();
+
+        return ! $alreadyGranted;
+    }
+
+    /** Amount granted by the loyalty bonus (default 100). */
+    public static function loyaltyBonusAmount(): int
+    {
+        return (int) settings('tokens.loyalty_bonus', 100);
+    }
+
+    /**
+     * Grant the one-time fidelity refill. Idempotent and race-safe: a second
+     * concurrent call sees the ledger row written under lock and returns false.
+     *
+     * @return bool true if a bonus was granted on this call.
+     */
+    public static function grantLoyaltyBonus(Client $client): bool
+    {
+        if (! self::isEligibleForLoyaltyBonus($client)) {
+            return false;
+        }
+
+        $amount = self::loyaltyBonusAmount();
+        if ($amount <= 0) {
+            return false;
+        }
+
+        return (bool) DB::transaction(function () use ($client, $amount) {
+            /** @var Client $locked */
+            $locked = Client::whereKey($client->getKey())->lockForUpdate()->first();
+            if (! $locked) {
+                return false;
+            }
+
+            // Re-check under lock.
+            if ($locked->hasUnlimitedTokens() || (int) $locked->tokens_balance > 0) {
+                return false;
+            }
+            $already = TokenTransaction::where('client_id', $locked->id)
+                ->where('type', TokenTransaction::TYPE_LOYALTY_BONUS)
+                ->exists();
+            if ($already) {
+                return false;
+            }
+
+            self::applyMovement(
+                $locked,
+                $amount,
+                TokenTransaction::TYPE_LOYALTY_BONUS,
+                'loyalty_bonus'
+            );
+
+            $client->tokens_balance = $locked->tokens_balance;
+
+            return true;
+        });
+    }
+
+    /**
      * Spend tokens on an action. Throws InsufficientTokensException if the
      * balance can't cover `cost`. A cost of 0 (free / tokens disabled) is a
      * no-op and returns null.
