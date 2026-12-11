@@ -79,10 +79,42 @@
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6 my-2">
-                                        @include('admin.partials.input', ["class" => 'col', "label" => "Password" , "type" => "password", "name" => 'password', "hasicon" => "lock" ])
+                                        <div class="form-group col has-icon-left">
+                                            <label for="password">Password</label>
+                                            <div class="position-relative">
+                                                <input type="password" name="password" id="password" class="form-control round @error('password') is-invalid @enderror" value="">
+                                                <div class="form-control-icon">
+                                                    <i class="bi bi-lock"></i>
+                                                </div>
+                                                <button type="button" class="btn btn-sm pwd-toggle" data-target="password"
+                                                        style="position:absolute; top:50%; {{ app()->getLocale()==='ar' ? 'left:6px' : 'right:6px' }}; transform:translateY(-50%); background:transparent; border:0; color:#6c757d; padding:2px 6px; z-index:4;"
+                                                        aria-label="Show password">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                                @error('password')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="col-12 col-md-6 my-2">
-                                        @include('admin.partials.input', ["class" => 'col', "label" => "Confirm Password", "type" => "password", "name" => 'password_confirmation', "hasicon" => "lock" ])
+                                        <div class="form-group col has-icon-left">
+                                            <label for="password_confirmation">Confirm Password</label>
+                                            <div class="position-relative">
+                                                <input type="password" name="password_confirmation" id="password_confirmation" class="form-control round @error('password_confirmation') is-invalid @enderror" value="">
+                                                <div class="form-control-icon">
+                                                    <i class="bi bi-lock"></i>
+                                                </div>
+                                                <button type="button" class="btn btn-sm pwd-toggle" data-target="password_confirmation"
+                                                        style="position:absolute; top:50%; {{ app()->getLocale()==='ar' ? 'left:6px' : 'right:6px' }}; transform:translateY(-50%); background:transparent; border:0; color:#6c757d; padding:2px 6px; z-index:4;"
+                                                        aria-label="Show password">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                                @error('password_confirmation')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="col-12 d-flex justify-content-center">
                                         <button type="submit" class="btn btn-primary me-1 mb-1">
@@ -126,6 +158,23 @@
     // État initial des cases « Tout ».
     table.querySelectorAll('.mod-ability-all').forEach(function (all) {
         syncAll(all.getAttribute('data-module'));
+    });
+
+    document.querySelectorAll('.pwd-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.getAttribute('data-target'));
+            if (! input) { return; }
+            var icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+                btn.setAttribute('aria-label', 'Hide password');
+            } else {
+                input.type = 'password';
+                if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+                btn.setAttribute('aria-label', 'Show password');
+            }
+        });
     });
 
     table.addEventListener('change', function (e) {
