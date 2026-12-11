@@ -544,9 +544,9 @@
                                 @csrf
                                 <input type="hidden" name="_form" value="login">
 
-                                {{-- Email --}}
+                                {{-- Email ou téléphone --}}
                                 <div class="auth-field">
-                                    <label class="auth-label" for="login_email">{{ __('messages.auth.email') }}</label>
+                                    <label class="auth-label" for="login_email">{{ __('messages.auth.email_or_phone') }}</label>
                                     <div class="auth-input-wrap">
                                         <span class="auth-input-icon">
                                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -555,13 +555,14 @@
                                             </svg>
                                         </span>
                                         <input
-                                            type="email"
+                                            type="text"
+                                            inputmode="email"
                                             id="login_email"
                                             name="email"
                                             class="auth-input"
-                                            placeholder="vous@exemple.com"
+                                            placeholder="{{ __('messages.auth.email_or_phone_ph') }}"
                                             value="{{ old('email') }}"
-                                            autocomplete="email"
+                                            autocomplete="username"
                                             required
                                         >
                                     </div>

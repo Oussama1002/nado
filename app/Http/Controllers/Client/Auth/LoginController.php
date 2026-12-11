@@ -2,9 +2,11 @@
 namespace App\Http\Controllers\Client\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Notifications\ClientVerifyEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 
@@ -38,14 +40,38 @@ class LoginController extends Controller
 
 
 public function login(Request $request) {
-    $identifier = $request->input('email');
-    $field      = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
-    $credentials = [
-        $field     => $identifier,
-        'password' => $request->input('password'),
-    ];
+    $identifier = trim((string) $request->input('email'));
+    $password   = (string) $request->input('password');
 
-    if (Auth::guard('client')->attempt($credentials)) {
+    $loggedIn = false;
+
+    if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+        $loggedIn = Auth::guard('client')->attempt([
+            'email'    => $identifier,
+            'password' => $password,
+        ]);
+    } else {
+        // Phone login: DB stores phones in several shapes ("+212 6 12 34 56 78",
+        // "+212612345678", "0612345678", …). Strip non-digits on both sides and
+        // match on the last 9 digits (= Moroccan local part, country-code
+        // agnostic) so the user can type whichever form they remember.
+        $digits = preg_replace('/\D+/', '', $identifier);
+        if ($digits !== '') {
+            $local = substr($digits, -9); // 9 = length of a MA number without the leading 0 or 212
+            $candidates = Client::query()
+                ->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+',''),'.','') LIKE ?", ['%' . $local])
+                ->get();
+            foreach ($candidates as $candidate) {
+                if (Hash::check($password, $candidate->password)) {
+                    Auth::guard('client')->login($candidate);
+                    $loggedIn = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if ($loggedIn) {
         $client = Auth::guard('client')->user();
         // Trace de connexion pour l'historique admin (fire-and-forget).
         try {
@@ -104,8 +130,8 @@ public function login(Request $request) {
     }
 
     return back()->withErrors([
-        'email' => 'Identifiants invalides.',
-    ]);
+        'email' => __('messages.auth.invalid_credentials'),
+    ])->withInput($request->only('email'));
 }
 
 /**
