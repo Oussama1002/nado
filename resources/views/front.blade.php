@@ -2878,7 +2878,7 @@
                     <div style="font-size:12.5px;opacity:.9;font-weight:600;line-height:1.3;">{{ __('messages.demandes.live_banner_q') }}</div>
                     <div style="font-size:15px;font-weight:800;letter-spacing:-0.01em;line-height:1.2;">{{ __('messages.demandes.live_banner_cta_view') }} →</div>
                     <button type="button" aria-label="Fermer"
-                            onclick="event.preventDefault();event.stopPropagation();this.closest('#dmdLiveBanner').style.display='none';"
+                            onclick="event.preventDefault();event.stopPropagation();document.getElementById('dmdLive').style.display='none';"
                             style="pointer-events:auto;position:absolute;top:8px;right:10px;background:rgba(255,255,255,.18);border:0;color:#fff;cursor:pointer;font-size:14px;line-height:1;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;">×</button>
                 </a>
 
@@ -2892,7 +2892,7 @@
                     <div style="font-size:12.5px;opacity:.95;font-weight:600;line-height:1.3;">{{ __('messages.demandes.live_banner_post_q') }}</div>
                     <div style="font-size:15px;font-weight:800;letter-spacing:-0.01em;line-height:1.2;">{{ __('messages.demandes.live_banner_cta_post') }} →</div>
                     <button type="button" aria-label="Fermer"
-                            onclick="event.preventDefault();event.stopPropagation();this.closest('#dmdLiveBannerPost').style.display='none';"
+                            onclick="event.preventDefault();event.stopPropagation();document.getElementById('dmdLive').style.display='none';"
                             style="pointer-events:auto;position:absolute;top:8px;right:10px;background:rgba(255,255,255,.22);border:0;color:#fff;cursor:pointer;font-size:14px;line-height:1;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;">×</button>
                 </a>
             </div>
