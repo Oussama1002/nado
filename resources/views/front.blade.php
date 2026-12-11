@@ -6806,22 +6806,25 @@
     // first matching selector. If nothing matches (e.g. demandes popup
     // closed, or nav hidden under hamburger on mobile), we fall back to
     // the "fallback" selector so the tour still works.
+    // Chaque étape essaie 1) le lien de la navbar desktop, 2) en repli
+    // le lien équivalent dans le drawer mobile. Sur mobile, le drawer est
+    // ouvert automatiquement par `ensureDrawerForStep()` avant le rendu.
     var steps = isAr ? [
-        { sel: '#dmdLive a#dmdLiveBanner, #dmdLive',            title:'الطلبات المباشرة',   desc:'انقر لرؤية ما يبحث عنه المشترون الآن. هذه هي فرصك البيعية في الوقت الفعلي.' },
-        { sel: 'a.nav-link[href*="/achat"]',                     title:'الشراء',             desc:'تصفح آلاف إعلانات السيارات مع فلاتر دقيقة (ماركة، موديل، سعر، مدينة).' },
-        { sel: 'a.nav-link[href*="/vente"]',                     title:'البيع',              desc:'انشر إعلانك في دقائق : املأ النموذج، أضف الصور، وابدأ في استقبال الاتصالات.' },
-        { sel: 'a.nav-link[href*="demandes"]',                   title:'الطلبات',            desc:'تبحث عن سيارة محددة ؟ انشر طلبك وسيأتيك المحترفون بعروض تطابق معاييرك.' },
-        { sel: 'a.nav-link[href*="reprise"]',                    title:'الاستبدال',          desc:'استبدل سيارتك القديمة بجديدة مع تقييم مجاني وفوري.' },
-        { sel: 'a.nav-link[href*="financement"]',                title:'التمويل',            desc:'احسب قسطك الشهري وتواصل مع بنوكنا الشريكة لأفضل عرض قرض.' },
-        { sel: 'a.nav-link[href*="nadoautoenchere"]',            title:'المزادات (B2B)',     desc:'منصة مخصصة للمحترفين : اشتر وبِع سياراتك عبر المزادات المباشرة.' }
+        { needsDrawer:false, sel: '#dmdLive a#dmdLiveBanner, #dmdLive',                                                                 title:'الطلبات المباشرة',   desc:'انقر لرؤية ما يبحث عنه المشترون الآن. هذه هي فرصك البيعية في الوقت الفعلي.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="/achat"], #mobileDrawer .drawer-links a[href*="/achat"]',                          title:'الشراء',             desc:'تصفح آلاف إعلانات السيارات مع فلاتر دقيقة (ماركة، موديل، سعر، مدينة).' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="/vente"], #mobileDrawer .drawer-links a[href*="/vente"]',                          title:'البيع',              desc:'انشر إعلانك في دقائق : املأ النموذج، أضف الصور، وابدأ في استقبال الاتصالات.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="demandes"], #mobileDrawer .drawer-links a[href*="demandes"]',                      title:'الطلبات',            desc:'تبحث عن سيارة محددة ؟ انشر طلبك وسيأتيك المحترفون بعروض تطابق معاييرك.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="reprise"], #mobileDrawer .drawer-links a[href*="reprise"]',                        title:'الاستبدال',          desc:'استبدل سيارتك القديمة بجديدة مع تقييم مجاني وفوري.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="financement"], #mobileDrawer .drawer-links a[href*="financement"]',                title:'التمويل',            desc:'احسب قسطك الشهري وتواصل مع بنوكنا الشريكة لأفضل عرض قرض.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="nadoautoenchere"], #mobileDrawer .drawer-links a[href*="nadoautoenchere"]',        title:'المزادات (B2B)',     desc:'منصة مخصصة للمحترفين : اشتر وبِع سياراتك عبر المزادات المباشرة.' }
     ] : [
-        { sel: '#dmdLive a#dmdLiveBanner, #dmdLive',            title:'Demandes en direct', desc:'Les acheteurs qui cherchent une voiture en ce moment. Cliquez pour voir vos opportunités de vente en temps réel.' },
-        { sel: 'a.nav-link[href*="/achat"]',                     title:'Achat',              desc:'Parcourez des milliers d\'annonces avec filtres précis (marque, modèle, prix, ville).' },
-        { sel: 'a.nav-link[href*="/vente"]',                     title:'Vente',              desc:'Déposez votre annonce en quelques minutes : formulaire, photos, puis vous recevez les contacts acheteurs.' },
-        { sel: 'a.nav-link[href*="demandes"]',                   title:'Demandes',           desc:'Vous cherchez une voiture précise ? Postez votre demande, les pros vous proposent des voitures qui correspondent.' },
-        { sel: 'a.nav-link[href*="reprise"]',                    title:'Reprise',            desc:'Échangez votre ancienne voiture contre une neuve, avec estimation gratuite et instantanée.' },
-        { sel: 'a.nav-link[href*="financement"]',                title:'Financement',        desc:'Calculez votre mensualité et contactez nos banques partenaires pour la meilleure offre.' },
-        { sel: 'a.nav-link[href*="nadoautoenchere"]',            title:'Auto-Enchère (B2B)', desc:'Plateforme pro : flottes, concessionnaires, loueurs. Achetez et vendez en enchères en direct.' }
+        { needsDrawer:false, sel: '#dmdLive a#dmdLiveBanner, #dmdLive',                                                                 title:'Demandes en direct', desc:'Les acheteurs qui cherchent une voiture en ce moment. Cliquez pour voir vos opportunités de vente en temps réel.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="/achat"], #mobileDrawer .drawer-links a[href*="/achat"]',                          title:'Achat',              desc:'Parcourez des milliers d\'annonces avec filtres précis (marque, modèle, prix, ville).' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="/vente"], #mobileDrawer .drawer-links a[href*="/vente"]',                          title:'Vente',              desc:'Déposez votre annonce en quelques minutes : formulaire, photos, puis vous recevez les contacts acheteurs.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="demandes"], #mobileDrawer .drawer-links a[href*="demandes"]',                      title:'Demandes',           desc:'Vous cherchez une voiture précise ? Postez votre demande, les pros vous proposent des voitures qui correspondent.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="reprise"], #mobileDrawer .drawer-links a[href*="reprise"]',                        title:'Reprise',            desc:'Échangez votre ancienne voiture contre une neuve, avec estimation gratuite et instantanée.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="financement"], #mobileDrawer .drawer-links a[href*="financement"]',                title:'Financement',        desc:'Calculez votre mensualité et contactez nos banques partenaires pour la meilleure offre.' },
+        { needsDrawer:true,  sel: 'a.nav-link[href*="nadoautoenchere"], #mobileDrawer .drawer-links a[href*="nadoautoenchere"]',        title:'Auto-Enchère (B2B)', desc:'Plateforme pro : flottes, concessionnaires, loueurs. Achetez et vendez en enchères en direct.' }
     ];
 
     var root       = document.getElementById('nadoSpot');
@@ -6894,10 +6897,30 @@
         return true;
     }
 
+    // Ouvre/ferme le drawer mobile selon ce dont l'étape a besoin.
+    // Retourne true si le drawer vient d'être ouvert (il faut alors
+    // attendre que son animation termine avant de mesurer la cible).
+    function ensureDrawerForStep(step) {
+        var drawer = document.getElementById('mobileDrawer');
+        if (!drawer) return false;
+        var isMobile = window.innerWidth < 992;
+        var isOpen   = drawer.classList.contains('visible');
+        if (step.needsDrawer && isMobile && !isOpen) {
+            drawer.classList.add('visible');
+            document.body.style.overflow = 'hidden';
+            return true;
+        }
+        if (!step.needsDrawer && isOpen) {
+            drawer.classList.remove('visible');
+        }
+        return false;
+    }
+
     function render() {
         clearHighlight();
         var s = steps[idx];
-        var t = findTarget(s.sel);
+        var justOpenedDrawer = ensureDrawerForStep(s);
+
         titleEl.textContent = s.title;
         descEl.textContent  = s.desc;
         stepEl.textContent  = (idx + 1) + ' / ' + steps.length;
@@ -6906,34 +6929,49 @@
             ? (isAr ? 'إنهاء' : 'Terminer')
             : (isAr ? 'التالي' : 'Suivant');
 
-        if (t) {
-            // Scroll target into view if off-screen.
-            var r = t.getBoundingClientRect();
-            if (r.top < 60 || r.bottom > window.innerHeight - 60) {
-                t.scrollIntoView({ behavior:'smooth', block:'center' });
-                setTimeout(function () {
+        var drawerIsOpen = (function () {
+            var d = document.getElementById('mobileDrawer');
+            return d && d.classList.contains('visible');
+        })();
+
+        var proceed = function () {
+            var t = findTarget(s.sel);
+            if (t) {
+                // Quand le drawer mobile est ouvert, on CACHE nos masques car
+                // le drawer assombrit déjà le fond — sinon on double l'effet
+                // et on coupe visuellement le lien pointé.
+                if (drawerIsOpen) {
+                    maskTop.style.cssText = maskRight.style.cssText = maskBottom.style.cssText = maskLeft.style.cssText = 'display:none;';
+                }
+                var r = t.getBoundingClientRect();
+                if (r.top < 60 || r.bottom > window.innerHeight - 60) {
+                    t.scrollIntoView({ behavior:'smooth', block:'center' });
+                    setTimeout(function () {
+                        t.classList.add('ns-highlighted');
+                        currentTarget = t;
+                        position(t);
+                    }, 350);
+                } else {
                     t.classList.add('ns-highlighted');
                     currentTarget = t;
                     position(t);
-                }, 350);
+                }
+                arrow.style.display = '';
+                bubble.style.transform = '';
             } else {
-                t.classList.add('ns-highlighted');
-                currentTarget = t;
-                position(t);
+                // Rien de visible → bulle centrée, pas de flèche.
+                maskTop.style.cssText    = 'position:fixed;inset:0;';
+                maskRight.style.cssText  = maskBottom.style.cssText = maskLeft.style.cssText = 'display:none;';
+                arrow.style.display = 'none';
+                bubble.style.left = '50%';
+                bubble.style.top  = '50%';
+                bubble.style.transform = 'translate(-50%,-50%)';
             }
-        } else {
-            // No visible target (mobile with nav hidden): center the bubble,
-            // hide the arrow, dim the whole screen.
-            maskTop.style.cssText    = 'position:fixed;inset:0;';
-            maskRight.style.cssText  = maskBottom.style.cssText = maskLeft.style.cssText = 'display:none;';
-            arrow.style.display = 'none';
-            bubble.style.left = '50%';
-            bubble.style.top  = '50%';
-            bubble.style.transform = 'translate(-50%,-50%)';
-            return;
-        }
-        arrow.style.display = '';
-        bubble.style.transform = '';
+        };
+
+        // Laisse l'animation d'ouverture du drawer se jouer (~300 ms) avant
+        // de mesurer la position du lien pointé.
+        if (justOpenedDrawer) setTimeout(proceed, 320); else proceed();
     }
 
     function open() {
@@ -6943,6 +6981,13 @@
     }
     function close() {
         clearHighlight();
+        // Referme le drawer si la visite l'avait ouvert, sinon le site
+        // resterait bloqué en « menu ouvert » pour l'utilisateur mobile.
+        var drawer = document.getElementById('mobileDrawer');
+        if (drawer && drawer.classList.contains('visible')) {
+            drawer.classList.remove('visible');
+            document.body.style.overflow = '';
+        }
         root.style.display = 'none';
         root.setAttribute('aria-hidden', 'true');
         try { localStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
