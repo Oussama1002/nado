@@ -521,8 +521,11 @@ return [
         // Live demande toast (homepage, bottom-left)
         'a_buyer'         => 'Un acheteur',
         'a_car'           => 'une voiture',
-        'live_banner_q'   => 'Vous avez une voiture à vendre ?',
-        'live_banner_cta' => 'Voir toutes les demandes',
+        'live_banner_q'        => 'Vous cherchez votre prochaine voiture ?',
+        'live_banner_hint'     => 'Publiez une demande ou parcourez celles des autres.',
+        'live_banner_cta_post' => 'Publier ma demande',
+        'live_banner_cta_view' => 'Voir les demandes',
+        'live_banner_cta'      => 'Voir toutes les demandes',
         'live_new'        => 'Nouvelle demande',
         'live_seeking'    => 'cherche',
         'live_in'         => 'à',
