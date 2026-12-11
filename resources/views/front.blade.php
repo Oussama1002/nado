@@ -2860,39 +2860,41 @@
 
     {{-- ============== DEMANDE LIVE FEED (bottom-left) ============== --}}
     @if(!empty($recentDemandes))
-        <div id="dmdLive" style="position:fixed;left:20px;bottom:20px;z-index:9999;width:400px;max-width:calc(100vw - 20px);font-family:'Inter',sans-serif;pointer-events:none;">
-            {{-- Persistent banner on top : question + 2 CTA côte à côte
-                 (Publier ma demande  |  Voir toutes les demandes) --}}
-            <div id="dmdLiveBanner"
-                 style="pointer-events:auto;background:linear-gradient(135deg,#1459DD,#2563eb);color:#fff;padding:18px 20px 16px;border-radius:18px;box-shadow:0 24px 48px -14px rgba(20,89,221,.5);margin-bottom:14px;position:relative;">
-                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-right:22px;">
-                    <div style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <div id="dmdLive" style="position:fixed;left:20px;bottom:20px;z-index:9999;width:430px;max-width:calc(100vw - 20px);font-family:'Inter',sans-serif;pointer-events:none;">
+            {{-- Deux popups DISTINCTS côte à côte :
+                 1) BLEU : voir toutes les demandes
+                 2) JAUNE : publier ma propre demande
+                 Sur mobile (< 380px dispo) ils passent l'un sous l'autre. --}}
+            <div id="dmdLiveBanners" style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+                {{-- Popup BLEU : voir toutes les demandes --}}
+                <a href="{{ route('demandes.index') }}" id="dmdLiveBanner"
+                   style="pointer-events:auto;flex:1 1 180px;min-width:170px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:linear-gradient(135deg,#1459DD,#2563eb);color:#fff;padding:16px 16px 14px;border-radius:18px;text-decoration:none;box-shadow:0 20px 40px -14px rgba(20,89,221,.55);position:relative;transition:transform .15s;"
+                   onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                    <div style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path d="M3 13l2-7h14l2 7"/><path d="M3 13v5a1 1 0 001 1h2a1 1 0 001-1v-1h10v1a1 1 0 001 1h2a1 1 0 001-1v-5"/><circle cx="7" cy="16" r="1.3"/><circle cx="17" cy="16" r="1.3"/>
                         </svg>
                     </div>
-                    <div style="min-width:0;flex:1;">
-                        <div style="font-size:13.5px;opacity:.95;font-weight:600;line-height:1.3;">{{ __('messages.demandes.live_banner_q') }}</div>
-                        <div style="font-size:12.5px;opacity:.85;font-weight:500;margin-top:2px;">{{ __('messages.demandes.live_banner_hint') }}</div>
+                    <div style="font-size:12.5px;opacity:.9;font-weight:600;line-height:1.3;">{{ __('messages.demandes.live_banner_q') }}</div>
+                    <div style="font-size:15px;font-weight:800;letter-spacing:-0.01em;line-height:1.2;">{{ __('messages.demandes.live_banner_cta_view') }} →</div>
+                    <button type="button" aria-label="Fermer"
+                            onclick="event.preventDefault();event.stopPropagation();this.closest('#dmdLiveBanner').style.display='none';"
+                            style="pointer-events:auto;position:absolute;top:8px;right:10px;background:rgba(255,255,255,.18);border:0;color:#fff;cursor:pointer;font-size:14px;line-height:1;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;">×</button>
+                </a>
+
+                {{-- Popup JAUNE : publier ma demande --}}
+                <a href="{{ route('demandes.create') }}" id="dmdLiveBannerPost"
+                   style="pointer-events:auto;flex:1 1 180px;min-width:170px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:linear-gradient(135deg,#F59E0B,#F37021);color:#fff;padding:16px 16px 14px;border-radius:18px;text-decoration:none;box-shadow:0 20px 40px -14px rgba(243,112,33,.55);position:relative;transition:transform .15s;"
+                   onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                    <div style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <i class="bi bi-plus-circle-fill" style="font-size:22px;"></i>
                     </div>
-                </div>
-                <div style="display:flex;gap:8px;">
-                    <a href="{{ route('demandes.create') }}"
-                       style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:#1459DD;font-weight:700;font-size:13px;padding:10px 12px;border-radius:12px;text-decoration:none;text-align:center;line-height:1.2;box-shadow:0 4px 12px rgba(0,0,0,.08);transition:transform .15s;"
-                       onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">
-                        <i class="bi bi-plus-circle-fill"></i>
-                        <span>{{ __('messages.demandes.live_banner_cta_post') }}</span>
-                    </a>
-                    <a href="{{ route('demandes.index') }}"
-                       style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:13px;padding:10px 12px;border-radius:12px;text-decoration:none;text-align:center;line-height:1.2;border:1px solid rgba(255,255,255,.35);transition:background .15s;"
-                       onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.18)'">
-                        <i class="bi bi-megaphone-fill"></i>
-                        <span>{{ __('messages.demandes.live_banner_cta_view') }}</span>
-                    </a>
-                </div>
-                <button type="button" id="dmdLiveClose" aria-label="Fermer"
-                        onclick="event.preventDefault();event.stopPropagation();document.getElementById('dmdLive').style.display='none';"
-                        style="pointer-events:auto;position:absolute;top:10px;right:12px;background:rgba(255,255,255,.15);border:0;color:#fff;cursor:pointer;font-size:16px;line-height:1;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;">×</button>
+                    <div style="font-size:12.5px;opacity:.95;font-weight:600;line-height:1.3;">{{ __('messages.demandes.live_banner_post_q') }}</div>
+                    <div style="font-size:15px;font-weight:800;letter-spacing:-0.01em;line-height:1.2;">{{ __('messages.demandes.live_banner_cta_post') }} →</div>
+                    <button type="button" aria-label="Fermer"
+                            onclick="event.preventDefault();event.stopPropagation();this.closest('#dmdLiveBannerPost').style.display='none';"
+                            style="pointer-events:auto;position:absolute;top:8px;right:10px;background:rgba(255,255,255,.22);border:0;color:#fff;cursor:pointer;font-size:14px;line-height:1;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;">×</button>
+                </a>
             </div>
 
             {{-- Stacked live demande cards --}}

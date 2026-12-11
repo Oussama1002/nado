@@ -520,7 +520,8 @@ return [
         // Live demande toast (homepage, bottom-left)
         'a_buyer'         => 'مشترٍ',
         'a_car'           => 'سيارة',
-        'live_banner_q'        => 'تبحث عن سيارتك القادمة؟',
+        'live_banner_q'        => 'هل لديك سيارة للبيع؟',
+        'live_banner_post_q'   => 'تبحث عن سيارتك القادمة؟',
         'live_banner_hint'     => 'انشر طلبك أو تصفّح طلبات الآخرين.',
         'live_banner_cta_post' => 'انشر طلبي',
         'live_banner_cta_view' => 'عرض الطلبات',
