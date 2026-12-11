@@ -6654,193 +6654,278 @@
 {{-- Nado Radio mini-player is injected site-wide by InjectRadioMiniPlayer middleware --}}
 
 {{-- ============================================================
-     First-visit welcome tour — explains each NADO service in a
-     small guided modal, shown only once (localStorage flag).
+     First-visit SPOTLIGHT tour — points an arrow at each real
+     element (demandes popup + each nav link) with a speech bubble
+     explaining that service. One-shot per device (localStorage).
      Self-contained HTML/CSS/JS, bilingual FR/AR + RTL-aware.
      ============================================================ --}}
 @php $__isAr = app()->getLocale() === 'ar'; @endphp
-<div id="nadoTour" aria-hidden="true" role="dialog" aria-labelledby="nadoTourTitle" style="display:none;">
-    <div class="nt-backdrop"></div>
-    <div class="nt-modal" role="document">
-        <button type="button" class="nt-close" id="ntClose" aria-label="{{ $__isAr ? 'إغلاق' : 'Fermer' }}">
-            <i class="bi bi-x-lg"></i>
-        </button>
+<div id="nadoSpot" aria-hidden="true" style="display:none;">
+    {{-- 4 dark rectangles around the highlighted element, computed in JS.
+         Pointer-events: auto on them so clicking outside the highlighted
+         element dismisses nothing (user must use Next / Skip). --}}
+    <div class="ns-mask ns-mask-top"></div>
+    <div class="ns-mask ns-mask-right"></div>
+    <div class="ns-mask ns-mask-bottom"></div>
+    <div class="ns-mask ns-mask-left"></div>
 
-        <div class="nt-progress"><div class="nt-progress-bar" id="ntProgressBar"></div></div>
+    {{-- Arrow that points from the bubble toward the highlighted element --}}
+    <div class="ns-arrow" id="nsArrow" aria-hidden="true">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="nsArrowGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#F37021"/>
+                    <stop offset="100%" stop-color="#ff9557"/>
+                </linearGradient>
+            </defs>
+            <path d="M5 30 Q 25 10 50 20 L 42 14 M 50 20 L 44 28"
+                  stroke="url(#nsArrowGrad)" stroke-width="4" fill="none"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </div>
 
-        <div class="nt-body">
-            <div class="nt-icon" id="ntIcon"><i class="bi bi-stars"></i></div>
-            <h3 class="nt-title" id="nadoTourTitle"></h3>
-            <p class="nt-desc" id="ntDesc"></p>
-            <a href="#" class="nt-cta" id="ntCta" style="display:none;"></a>
+    {{-- Speech-bubble tooltip --}}
+    <div class="ns-bubble" id="nsBubble" role="dialog" aria-labelledby="nsTitle">
+        <div class="ns-bubble-head">
+            <span class="ns-step" id="nsStep">1 / 7</span>
+            <button type="button" class="ns-close" id="nsClose" aria-label="{{ $__isAr ? 'إغلاق' : 'Fermer' }}">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
-
-        <div class="nt-footer">
-            <button type="button" class="nt-skip" id="ntSkip">{{ $__isAr ? 'تخطي' : 'Passer' }}</button>
-            <div class="nt-nav">
-                <button type="button" class="nt-prev" id="ntPrev">{{ $__isAr ? 'السابق' : 'Précédent' }}</button>
-                <button type="button" class="nt-next" id="ntNext">{{ $__isAr ? 'التالي' : 'Suivant' }}</button>
+        <h4 class="ns-title" id="nsTitle"></h4>
+        <p class="ns-desc" id="nsDesc"></p>
+        <div class="ns-actions">
+            <button type="button" class="ns-skip" id="nsSkip">{{ $__isAr ? 'تخطي الجولة' : 'Passer' }}</button>
+            <div class="ns-nav">
+                <button type="button" class="ns-prev" id="nsPrev">{{ $__isAr ? 'السابق' : 'Précédent' }}</button>
+                <button type="button" class="ns-next" id="nsNext">{{ $__isAr ? 'التالي' : 'Suivant' }}</button>
             </div>
         </div>
-
-        <div class="nt-dots" id="ntDots"></div>
     </div>
 </div>
 
 <style>
-    #nadoTour { position: fixed; inset: 0; z-index: 10050; }
-    #nadoTour .nt-backdrop { position:absolute; inset:0; background:rgba(10,18,40,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-    #nadoTour .nt-modal {
-        position:relative; max-width:460px; width:calc(100% - 32px);
-        margin:0 auto; top:50%; transform:translateY(-50%);
-        background:#fff; border-radius:20px; overflow:hidden;
-        box-shadow:0 30px 80px rgba(0,0,0,.4);
-        font-family:'Inter', sans-serif;
-        animation: ntPop .35s cubic-bezier(.2,.9,.3,1.2);
+    #nadoSpot { position: fixed; inset: 0; z-index: 10050; pointer-events: none; }
+    #nadoSpot .ns-mask {
+        position: fixed; background: rgba(10,18,40,.72); pointer-events: auto;
+        transition: all .35s cubic-bezier(.4,0,.2,1);
     }
-    @keyframes ntPop { from { opacity:0; transform:translateY(calc(-50% + 20px)) scale(.95); } to { opacity:1; transform:translateY(-50%) scale(1); } }
-    #nadoTour .nt-close {
-        position:absolute; top:12px; {{ $__isAr ? 'left' : 'right' }}:12px; z-index:2;
-        width:36px; height:36px; border-radius:50%; border:none; background:#f3f4f6;
-        color:#111827; display:flex; align-items:center; justify-content:center;
-        cursor:pointer; transition:all .15s;
+    #nadoSpot .ns-arrow {
+        position: fixed; width: 80px; height: 80px; pointer-events: none;
+        transition: all .4s cubic-bezier(.4,0,.2,1);
+        filter: drop-shadow(0 4px 10px rgba(243,112,33,.6));
+        animation: nsArrowBounce 1.2s ease-in-out infinite;
     }
-    #nadoTour .nt-close:hover { background:#e5e7eb; }
-    #nadoTour .nt-progress { height:4px; background:#f3f4f6; }
-    #nadoTour .nt-progress-bar {
-        height:100%; width:0%;
-        background:linear-gradient(90deg,#F37021,#1459DD);
-        transition:width .35s ease;
+    #nadoSpot .ns-arrow svg { width: 100%; height: 100%; }
+    @keyframes nsArrowBounce {
+        0%, 100% { transform: translate(0,0) rotate(var(--ns-rot,0deg)); }
+        50%      { transform: translate(var(--ns-bx,6px), var(--ns-by,0)) rotate(var(--ns-rot,0deg)); }
     }
-    #nadoTour .nt-body { padding:34px 28px 10px; text-align:center; }
-    #nadoTour .nt-icon {
-        width:72px; height:72px; margin:0 auto 18px; border-radius:50%;
-        background:linear-gradient(135deg,#F37021 0%,#ff9557 100%);
-        color:#fff; display:flex; align-items:center; justify-content:center;
-        font-size:34px; box-shadow:0 10px 25px rgba(243,112,33,.35);
-        transition:background .3s;
+    #nadoSpot .ns-bubble {
+        position: fixed; width: 320px; max-width: calc(100vw - 32px);
+        background: #fff; border-radius: 16px; padding: 18px 20px 14px;
+        box-shadow: 0 20px 50px rgba(0,0,0,.35);
+        pointer-events: auto; font-family: 'Inter', sans-serif;
+        transition: all .4s cubic-bezier(.4,0,.2,1);
+        animation: nsBubbleIn .35s ease-out;
     }
-    #nadoTour .nt-icon.var-blue { background:linear-gradient(135deg,#1459DD,#4f82e8); box-shadow:0 10px 25px rgba(20,89,221,.35); }
-    #nadoTour .nt-icon.var-green { background:linear-gradient(135deg,#16a34a,#4ade80); box-shadow:0 10px 25px rgba(22,163,74,.35); }
-    #nadoTour .nt-icon.var-purple { background:linear-gradient(135deg,#7c3aed,#a78bfa); box-shadow:0 10px 25px rgba(124,58,237,.35); }
-    #nadoTour .nt-icon.var-dark { background:linear-gradient(135deg,#0f172a,#334155); box-shadow:0 10px 25px rgba(15,23,42,.35); }
-    #nadoTour .nt-title { font-size:22px; font-weight:800; color:#0f172a; margin:0 0 10px; letter-spacing:-.01em; }
-    #nadoTour .nt-desc { font-size:15px; line-height:1.55; color:#475569; margin:0 0 16px; }
-    #nadoTour .nt-cta {
-        display:inline-block; margin-top:6px; padding:9px 18px; border-radius:10px;
-        background:#0f172a; color:#fff; font-weight:600; font-size:14px;
-        text-decoration:none; transition:all .15s;
+    @keyframes nsBubbleIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+    #nadoSpot .ns-bubble-head {
+        display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;
     }
-    #nadoTour .nt-cta:hover { background:#1459DD; transform:translateY(-1px); }
-    #nadoTour .nt-footer {
-        display:flex; justify-content:space-between; align-items:center;
-        padding:14px 24px; border-top:1px solid #f3f4f6; background:#fafafa;
+    #nadoSpot .ns-step {
+        font-size: 11px; font-weight: 700; color:#F37021;
+        text-transform: uppercase; letter-spacing: .05em;
     }
-    #nadoTour .nt-skip { background:none; border:none; color:#64748b; font-size:13px; cursor:pointer; padding:6px 8px; }
-    #nadoTour .nt-skip:hover { color:#0f172a; }
-    #nadoTour .nt-nav { display:flex; gap:8px; }
-    #nadoTour .nt-prev, #nadoTour .nt-next {
-        border:none; padding:9px 18px; border-radius:10px; font-weight:600; font-size:14px;
-        cursor:pointer; transition:all .15s;
+    #nadoSpot .ns-close {
+        width:28px; height:28px; border-radius:50%; border:none;
+        background:#f3f4f6; color:#111827; display:flex; align-items:center;
+        justify-content:center; cursor:pointer; font-size:12px;
     }
-    #nadoTour .nt-prev { background:#f3f4f6; color:#0f172a; }
-    #nadoTour .nt-prev:hover { background:#e5e7eb; }
-    #nadoTour .nt-prev:disabled { opacity:.4; cursor:not-allowed; }
-    #nadoTour .nt-next { background:#F37021; color:#fff; }
-    #nadoTour .nt-next:hover { background:#d85e18; }
-    #nadoTour .nt-dots {
-        display:flex; gap:6px; justify-content:center; padding:0 0 16px;
-        background:#fafafa;
+    #nadoSpot .ns-close:hover { background:#e5e7eb; }
+    #nadoSpot .ns-title { font-size:17px; font-weight:800; color:#0f172a; margin:0 0 6px; letter-spacing:-.01em; }
+    #nadoSpot .ns-desc { font-size:14px; line-height:1.5; color:#475569; margin:0 0 14px; }
+    #nadoSpot .ns-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    #nadoSpot .ns-skip { background:none; border:none; color:#64748b; font-size:12.5px; cursor:pointer; padding:4px 6px; }
+    #nadoSpot .ns-skip:hover { color:#0f172a; }
+    #nadoSpot .ns-nav { display:flex; gap:6px; }
+    #nadoSpot .ns-prev, #nadoSpot .ns-next {
+        border:none; padding:8px 14px; border-radius:8px; font-weight:600; font-size:13px; cursor:pointer;
+        transition: all .15s;
     }
-    #nadoTour .nt-dot { width:6px; height:6px; border-radius:50%; background:#cbd5e1; transition:all .2s; }
-    #nadoTour .nt-dot.active { background:#F37021; width:22px; border-radius:3px; }
-    @media (max-width: 480px) {
-        #nadoTour .nt-modal { border-radius:16px; }
-        #nadoTour .nt-body { padding:28px 20px 8px; }
-        #nadoTour .nt-title { font-size:19px; }
-        #nadoTour .nt-desc { font-size:14px; }
+    #nadoSpot .ns-prev { background:#f3f4f6; color:#0f172a; }
+    #nadoSpot .ns-prev:hover { background:#e5e7eb; }
+    #nadoSpot .ns-prev:disabled { opacity:.4; cursor:not-allowed; }
+    #nadoSpot .ns-next { background:#F37021; color:#fff; }
+    #nadoSpot .ns-next:hover { background:#d85e18; }
+
+    /* Lift the highlighted element above the mask overlays */
+    .ns-highlighted {
+        position: relative !important;
+        z-index: 10051 !important;
+        box-shadow: 0 0 0 4px rgba(243,112,33,.55), 0 0 0 10px rgba(243,112,33,.2),
+                    0 10px 30px rgba(0,0,0,.25) !important;
+        border-radius: 8px !important;
+        transition: box-shadow .3s ease !important;
+        animation: nsPulse 1.6s ease-in-out infinite;
     }
-    html[dir="rtl"] #nadoTour .nt-title,
-    html[dir="rtl"] #nadoTour .nt-desc { direction:rtl; }
+    @keyframes nsPulse {
+        0%, 100% { box-shadow: 0 0 0 4px rgba(243,112,33,.55), 0 0 0 10px rgba(243,112,33,.2), 0 10px 30px rgba(0,0,0,.25); }
+        50%      { box-shadow: 0 0 0 4px rgba(243,112,33,.9),  0 0 0 16px rgba(243,112,33,.1), 0 10px 30px rgba(0,0,0,.25); }
+    }
+    html[dir="rtl"] #nadoSpot .ns-arrow svg { transform: scaleX(-1); }
 </style>
 
 <script>
 (function () {
     'use strict';
-    var STORAGE_KEY = 'nado_welcome_tour_v1';
-    try { if (localStorage.getItem(STORAGE_KEY) === '1') return; } catch (e) { /* storage blocked → still show once */ }
+    var STORAGE_KEY = 'nado_spotlight_tour_v2';
+    try { if (localStorage.getItem(STORAGE_KEY) === '1') return; } catch (e) {}
 
     var isAr = {{ $__isAr ? 'true' : 'false' }};
+    // Steps : each targets a REAL element on the page. We look for the
+    // first matching selector. If nothing matches (e.g. demandes popup
+    // closed, or nav hidden under hamburger on mobile), we fall back to
+    // the "fallback" selector so the tour still works.
     var steps = isAr ? [
-        { icon:'bi bi-stars',           color:'',           title:'مرحباً بك في نادو',       desc:'المنصة المغربية رقم 1 لبيع وشراء السيارات. دعنا نرشدك في 60 ثانية عبر خدماتنا.', cta:'' },
-        { icon:'bi bi-car-front-fill',  color:'var-blue',   title:'الشراء',                 desc:'تصفح آلاف إعلانات السيارات الجديدة والمستعملة من الأفراد والمحترفين، مع فلاتر دقيقة (ماركة، موديل، سعر، مدينة).', cta:{label:'استكشف الإعلانات', href:'{{ route('achat.index') }}'} },
-        { icon:'bi bi-cash-coin',       color:'',           title:'البيع',                  desc:'بيع سيارتك بسرعة : املأ النموذج، أضف الصور، وسيتم عرض إعلانك على آلاف المشترين خلال دقائق.', cta:{label:'انشر إعلانك', href:'{{ route('vente.form') }}'} },
-        { icon:'bi bi-megaphone-fill',  color:'var-purple', title:'الطلبات',                desc:'تبحث عن سيارة محددة ؟ انشر طلبك، وسيقترح عليك المحترفون سيارات تطابق معاييرك مباشرة.', cta:{label:'انشر طلباً', href:'{{ route('demandes.index') }}'} },
-        { icon:'bi bi-arrow-left-right', color:'var-green', title:'الاستبدال',              desc:'استبدل سيارتك القديمة بجديدة : تقييم مجاني وفوري، ونستلم سيارتك مباشرة عند التسليم.', cta:{label:'ابدأ الاستبدال', href:'{{ route('reprise.form') }}'} },
-        { icon:'bi bi-wallet2',         color:'var-green',  title:'التمويل',                desc:'احسب قسطك الشهري في ثوانٍ، وتواصل مع بنوكنا الشريكة للحصول على أفضل عرض تمويل.', cta:{label:'محاكاة التمويل', href:'{{ route('financement.index') }}'} },
-        { icon:'bi bi-hammer',          color:'var-dark',   title:'المزادات (B2B)',         desc:'منصة مخصصة للمحترفين : أسطول، تجار، شركات تأجير. اشترِ وبِع سياراتك عبر المزادات المباشرة.', cta:{label:'اكتشف المزادات', href:'{{ route('nadoautoenchere.prelogin') }}'} },
-        { icon:'bi bi-check-circle-fill', color:'var-green', title:'أنت جاهز !',           desc:'يمكنك إيجاد كل هذه الخدمات في القائمة أعلى الشاشة. استمتع بتجربتك على نادو !', cta:'' }
+        { sel: '#dmdLive a#dmdLiveBanner, #dmdLive',            title:'الطلبات المباشرة',   desc:'انقر لرؤية ما يبحث عنه المشترون الآن. هذه هي فرصك البيعية في الوقت الفعلي.' },
+        { sel: 'a.nav-link[href*="/achat"]',                     title:'الشراء',             desc:'تصفح آلاف إعلانات السيارات مع فلاتر دقيقة (ماركة، موديل، سعر، مدينة).' },
+        { sel: 'a.nav-link[href*="/vente"]',                     title:'البيع',              desc:'انشر إعلانك في دقائق : املأ النموذج، أضف الصور، وابدأ في استقبال الاتصالات.' },
+        { sel: 'a.nav-link[href*="demandes"]',                   title:'الطلبات',            desc:'تبحث عن سيارة محددة ؟ انشر طلبك وسيأتيك المحترفون بعروض تطابق معاييرك.' },
+        { sel: 'a.nav-link[href*="reprise"]',                    title:'الاستبدال',          desc:'استبدل سيارتك القديمة بجديدة مع تقييم مجاني وفوري.' },
+        { sel: 'a.nav-link[href*="financement"]',                title:'التمويل',            desc:'احسب قسطك الشهري وتواصل مع بنوكنا الشريكة لأفضل عرض قرض.' },
+        { sel: 'a.nav-link[href*="nadoautoenchere"]',            title:'المزادات (B2B)',     desc:'منصة مخصصة للمحترفين : اشتر وبِع سياراتك عبر المزادات المباشرة.' }
     ] : [
-        { icon:'bi bi-stars',           color:'',           title:'Bienvenue sur NADO',      desc:'La 1ère marketplace auto marocaine. On vous fait découvrir nos services en 60 secondes.', cta:'' },
-        { icon:'bi bi-car-front-fill',  color:'var-blue',   title:'Achat',                   desc:'Parcourez des milliers d\'annonces de voitures neuves et d\'occasion, particuliers et pros, avec des filtres précis (marque, modèle, prix, ville).', cta:{label:'Voir les annonces', href:'{{ route('achat.index') }}'} },
-        { icon:'bi bi-cash-coin',       color:'',           title:'Vente',                   desc:'Vendez votre voiture rapidement : remplissez le formulaire, ajoutez des photos, et votre annonce est visible par des milliers d\'acheteurs en quelques minutes.', cta:{label:'Déposer mon annonce', href:'{{ route('vente.form') }}'} },
-        { icon:'bi bi-megaphone-fill',  color:'var-purple', title:'Demandes',                desc:'Vous cherchez une voiture précise ? Postez votre demande et les professionnels vous proposent des voitures qui correspondent directement à vos critères.', cta:{label:'Poster une demande', href:'{{ route('demandes.index') }}'} },
-        { icon:'bi bi-arrow-left-right', color:'var-green', title:'Reprise',                 desc:'Échangez votre ancienne voiture contre une nouvelle : estimation gratuite et instantanée, nous reprenons votre véhicule à la livraison.', cta:{label:'Démarrer une reprise', href:'{{ route('reprise.form') }}'} },
-        { icon:'bi bi-wallet2',         color:'var-green',  title:'Financement',             desc:'Calculez votre mensualité en quelques secondes et contactez nos banques partenaires pour la meilleure offre de crédit auto.', cta:{label:'Simuler mon crédit', href:'{{ route('financement.index') }}'} },
-        { icon:'bi bi-hammer',          color:'var-dark',   title:'Auto-Enchère (B2B)',      desc:'Plateforme réservée aux professionnels : flottes, concessionnaires, loueurs. Achetez et vendez vos véhicules en enchères en direct.', cta:{label:'Découvrir les enchères', href:'{{ route('nadoautoenchere.prelogin') }}'} },
-        { icon:'bi bi-check-circle-fill', color:'var-green', title:'C\'est parti !',         desc:'Vous retrouverez tous ces services dans le menu en haut de l\'écran. Bonne découverte sur NADO !', cta:'' }
+        { sel: '#dmdLive a#dmdLiveBanner, #dmdLive',            title:'Demandes en direct', desc:'Les acheteurs qui cherchent une voiture en ce moment. Cliquez pour voir vos opportunités de vente en temps réel.' },
+        { sel: 'a.nav-link[href*="/achat"]',                     title:'Achat',              desc:'Parcourez des milliers d\'annonces avec filtres précis (marque, modèle, prix, ville).' },
+        { sel: 'a.nav-link[href*="/vente"]',                     title:'Vente',              desc:'Déposez votre annonce en quelques minutes : formulaire, photos, puis vous recevez les contacts acheteurs.' },
+        { sel: 'a.nav-link[href*="demandes"]',                   title:'Demandes',           desc:'Vous cherchez une voiture précise ? Postez votre demande, les pros vous proposent des voitures qui correspondent.' },
+        { sel: 'a.nav-link[href*="reprise"]',                    title:'Reprise',            desc:'Échangez votre ancienne voiture contre une neuve, avec estimation gratuite et instantanée.' },
+        { sel: 'a.nav-link[href*="financement"]',                title:'Financement',        desc:'Calculez votre mensualité et contactez nos banques partenaires pour la meilleure offre.' },
+        { sel: 'a.nav-link[href*="nadoautoenchere"]',            title:'Auto-Enchère (B2B)', desc:'Plateforme pro : flottes, concessionnaires, loueurs. Achetez et vendez en enchères en direct.' }
     ];
 
-    var idx = 0;
-    var tour = document.getElementById('nadoTour');
-    var iconEl = document.getElementById('ntIcon');
-    var titleEl = document.getElementById('nadoTourTitle');
-    var descEl = document.getElementById('ntDesc');
-    var ctaEl = document.getElementById('ntCta');
-    var progressEl = document.getElementById('ntProgressBar');
-    var dotsEl = document.getElementById('ntDots');
-    var prevBtn = document.getElementById('ntPrev');
-    var nextBtn = document.getElementById('ntNext');
+    var root       = document.getElementById('nadoSpot');
+    var bubble     = document.getElementById('nsBubble');
+    var arrow      = document.getElementById('nsArrow');
+    var titleEl    = document.getElementById('nsTitle');
+    var descEl     = document.getElementById('nsDesc');
+    var stepEl     = document.getElementById('nsStep');
+    var prevBtn    = document.getElementById('nsPrev');
+    var nextBtn    = document.getElementById('nsNext');
+    var maskTop    = root.querySelector('.ns-mask-top');
+    var maskRight  = root.querySelector('.ns-mask-right');
+    var maskBottom = root.querySelector('.ns-mask-bottom');
+    var maskLeft   = root.querySelector('.ns-mask-left');
 
-    // Build dots
-    steps.forEach(function (_, i) {
-        var dot = document.createElement('span');
-        dot.className = 'nt-dot' + (i === 0 ? ' active' : '');
-        dotsEl.appendChild(dot);
-    });
+    var idx = 0;
+    var currentTarget = null;
+
+    function findTarget(sel) {
+        var sels = sel.split(',');
+        for (var i = 0; i < sels.length; i++) {
+            var el = document.querySelector(sels[i].trim());
+            if (el && el.offsetParent !== null) return el; // visible
+        }
+        return null;
+    }
+
+    function clearHighlight() {
+        if (currentTarget) {
+            currentTarget.classList.remove('ns-highlighted');
+            currentTarget = null;
+        }
+    }
+
+    function position(target) {
+        if (!target) return false;
+        var r = target.getBoundingClientRect();
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var pad = 8;
+
+        // 4-mask layout: a window around the highlighted element.
+        maskTop.style.cssText    = 'position:fixed;left:0;top:0;width:100vw;height:' + Math.max(0, r.top - pad) + 'px;';
+        maskBottom.style.cssText = 'position:fixed;left:0;top:' + (r.bottom + pad) + 'px;width:100vw;height:' + Math.max(0, vh - r.bottom - pad) + 'px;';
+        maskLeft.style.cssText   = 'position:fixed;left:0;top:' + (r.top - pad) + 'px;width:' + Math.max(0, r.left - pad) + 'px;height:' + (r.height + pad * 2) + 'px;';
+        maskRight.style.cssText  = 'position:fixed;left:' + (r.right + pad) + 'px;top:' + (r.top - pad) + 'px;width:' + Math.max(0, vw - r.right - pad) + 'px;height:' + (r.height + pad * 2) + 'px;';
+
+        // Bubble placement: prefer below, else above. Centered on target.
+        var bw = bubble.offsetWidth || 320;
+        var bh = bubble.offsetHeight || 170;
+        var placeBelow = r.bottom + bh + 40 < vh;
+        var bx = Math.max(12, Math.min(vw - bw - 12, r.left + r.width / 2 - bw / 2));
+        var by = placeBelow ? r.bottom + 40 : Math.max(12, r.top - bh - 40);
+        bubble.style.left = bx + 'px';
+        bubble.style.top  = by + 'px';
+
+        // Arrow placement: between bubble and target.
+        var tx = r.left + r.width / 2;
+        var ax, ay, rot, bx2, by2;
+        if (placeBelow) {
+            ax = tx - 40; ay = r.bottom + 2; rot = 180; bx2 = 0; by2 = -6;
+        } else {
+            ax = tx - 40; ay = r.top - 80 + 2; rot = 0; bx2 = 0; by2 = 6;
+        }
+        ax = Math.max(4, Math.min(vw - 84, ax));
+        arrow.style.left = ax + 'px';
+        arrow.style.top  = ay + 'px';
+        arrow.style.setProperty('--ns-rot', rot + 'deg');
+        arrow.style.setProperty('--ns-bx', bx2 + 'px');
+        arrow.style.setProperty('--ns-by', by2 + 'px');
+        return true;
+    }
 
     function render() {
+        clearHighlight();
         var s = steps[idx];
-        iconEl.className = 'nt-icon' + (s.color ? ' ' + s.color : '');
-        iconEl.innerHTML = '<i class="' + s.icon + '"></i>';
+        var t = findTarget(s.sel);
         titleEl.textContent = s.title;
-        descEl.textContent = s.desc;
-        if (s.cta && s.cta.href) {
-            ctaEl.textContent = s.cta.label;
-            ctaEl.href = s.cta.href;
-            ctaEl.style.display = 'inline-block';
-        } else {
-            ctaEl.style.display = 'none';
-        }
-        progressEl.style.width = ((idx + 1) / steps.length * 100) + '%';
+        descEl.textContent  = s.desc;
+        stepEl.textContent  = (idx + 1) + ' / ' + steps.length;
         prevBtn.disabled = idx === 0;
         nextBtn.textContent = idx === steps.length - 1
-            ? (isAr ? 'لنبدأ !' : 'C\'est parti !')
+            ? (isAr ? 'إنهاء' : 'Terminer')
             : (isAr ? 'التالي' : 'Suivant');
-        Array.prototype.forEach.call(dotsEl.children, function (d, i) {
-            d.classList.toggle('active', i === idx);
-        });
+
+        if (t) {
+            // Scroll target into view if off-screen.
+            var r = t.getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 60) {
+                t.scrollIntoView({ behavior:'smooth', block:'center' });
+                setTimeout(function () {
+                    t.classList.add('ns-highlighted');
+                    currentTarget = t;
+                    position(t);
+                }, 350);
+            } else {
+                t.classList.add('ns-highlighted');
+                currentTarget = t;
+                position(t);
+            }
+        } else {
+            // No visible target (mobile with nav hidden): center the bubble,
+            // hide the arrow, dim the whole screen.
+            maskTop.style.cssText    = 'position:fixed;inset:0;';
+            maskRight.style.cssText  = maskBottom.style.cssText = maskLeft.style.cssText = 'display:none;';
+            arrow.style.display = 'none';
+            bubble.style.left = '50%';
+            bubble.style.top  = '50%';
+            bubble.style.transform = 'translate(-50%,-50%)';
+            return;
+        }
+        arrow.style.display = '';
+        bubble.style.transform = '';
     }
 
     function open() {
-        tour.style.display = 'block';
-        tour.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
+        root.style.display = 'block';
+        root.setAttribute('aria-hidden', 'false');
+        render();
     }
     function close() {
-        tour.style.display = 'none';
-        tour.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
+        clearHighlight();
+        root.style.display = 'none';
+        root.setAttribute('aria-hidden', 'true');
         try { localStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
     }
 
@@ -6848,20 +6933,24 @@
     nextBtn.addEventListener('click', function () {
         if (idx < steps.length - 1) { idx++; render(); } else { close(); }
     });
-    document.getElementById('ntSkip').addEventListener('click', close);
-    document.getElementById('ntClose').addEventListener('click', close);
-    tour.querySelector('.nt-backdrop').addEventListener('click', close);
+    document.getElementById('nsSkip').addEventListener('click', close);
+    document.getElementById('nsClose').addEventListener('click', close);
     document.addEventListener('keydown', function (e) {
-        if (tour.getAttribute('aria-hidden') === 'false') {
-            if (e.key === 'Escape') close();
-            else if (e.key === 'ArrowRight') { if (!isAr) nextBtn.click(); else prevBtn.click(); }
-            else if (e.key === 'ArrowLeft')  { if (!isAr) prevBtn.click(); else nextBtn.click(); }
-        }
+        if (root.getAttribute('aria-hidden') !== 'false') return;
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowRight') { isAr ? prevBtn.click() : nextBtn.click(); }
+        else if (e.key === 'ArrowLeft')  { isAr ? nextBtn.click() : prevBtn.click(); }
     });
+    window.addEventListener('resize', function () {
+        if (root.getAttribute('aria-hidden') === 'false' && currentTarget) position(currentTarget);
+    });
+    window.addEventListener('scroll', function () {
+        if (root.getAttribute('aria-hidden') === 'false' && currentTarget) position(currentTarget);
+    }, { passive: true });
 
-    render();
-    // Small delay so the user briefly sees the homepage before the modal appears.
-    setTimeout(open, 800);
+    // Wait a moment so the layout is fully settled (fonts, demandes popup,
+    // etc.) before we try to measure target positions.
+    setTimeout(open, 900);
 })();
 </script>
 
