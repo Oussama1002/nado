@@ -677,8 +677,11 @@ table.dash-table tr:hover td { background: #fafbfd; }
                  Eligibility (balance=0, has spent, not yet granted) lives in
                  TokenService::isEligibleForLoyaltyBonus so the check is a
                  single call here. --}}
-            @if(\App\Services\TokenService::isEligibleForLoyaltyBonus($client))
-                @php($loyaltyAmt = \App\Services\TokenService::loyaltyBonusAmount())
+            @php
+                $loyaltyEligible = \App\Services\TokenService::isEligibleForLoyaltyBonus($client);
+                $loyaltyAmt      = $loyaltyEligible ? \App\Services\TokenService::loyaltyBonusAmount() : 0;
+            @endphp
+            @if($loyaltyEligible)
                 <div class="dash-loyalty">
                     <div class="dash-loyalty-ico">🎁</div>
                     <div class="dash-loyalty-body">
