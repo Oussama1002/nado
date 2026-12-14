@@ -70,7 +70,12 @@ class RegisterController extends Controller
                 $client = Client::create($attributes);
             }
         } catch (QueryException $e) {
-            if ($e->errorInfo[1] ?? null === 1062) {
+            // Parenthèses obligatoires : sans elles, `??` s'associe après `===`
+            // et l'expression devient `$e->errorInfo[1] ?? (null === 1062)` =
+            // `$e->errorInfo[1] ?? false`, donc truthy pour TOUT errorInfo
+            // non nul (1048 NOT NULL, 1452 FK violation, 1213 deadlock…) et
+            // on masquait la vraie erreur derrière un faux « email déjà pris ».
+            if (($e->errorInfo[1] ?? null) === 1062) {
                 throw ValidationException::withMessages([
                     'email' => 'Un compte existe déjà avec cet email ou ce numéro de téléphone.',
                 ]);
@@ -88,10 +93,14 @@ class RegisterController extends Controller
         }
         $ok = $this->sendVerificationEmail($client);
 
+        // La page verify-pending lit `status` (succès vert) et `error` (rouge).
+        // On flashe sur ces clés — un flash sur une clé inconnue serait ignoré
+        // et le user verrait juste le texte statique « un email vient d'être
+        // envoyé » même après un échec SMTP.
         return redirect()->route('client.verify.pending')
-            ->with('verify_email_sent', $ok
+            ->with($ok ? 'status' : 'error', $ok
                 ? 'Un email de confirmation a été envoyé à ' . $client->email . '.'
-                : 'Votre compte a bien été créé. L\'envoi de l\'email a échoué pour le moment — merci de réessayer dans quelques minutes via « Renvoyer l\'email ».');
+                : 'Votre compte a bien été créé, mais l\'envoi de l\'email de confirmation a échoué. Merci de cliquer sur « Renvoyer l\'e-mail » dans quelques minutes.');
     }
 
     /**
@@ -207,13 +216,20 @@ class RegisterController extends Controller
 
         $client = Client::where('email', $request->email)->first();
 
+        $sendFailed = false;
         if ($client && ! $client->is_verified) {
-            $this->sendVerificationEmail($client);
+            $sendFailed = ! $this->sendVerificationEmail($client);
         }
 
-        // Réponse indépendante de l'existence du compte, pour ne pas divulguer
-        // quels emails sont inscrits.
-        return back()->with('verify_email_sent',
+        // Réponse volontairement indépendante de l'existence du compte quand
+        // tout marche (pour ne pas divulguer la liste des emails inscrits).
+        // Mais si l'ENVOI a planté côté SMTP, on le dit explicitement — le
+        // message de succès générique ferait croire que l'email est parti.
+        if ($sendFailed) {
+            return back()->with('error',
+                'L\'envoi de l\'email a échoué pour le moment. Merci de réessayer dans quelques minutes.');
+        }
+        return back()->with('status',
             'Si un compte existe pour cette adresse, un nouvel email vient d\'être envoyé.');
     }
 

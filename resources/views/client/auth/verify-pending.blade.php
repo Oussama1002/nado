@@ -165,23 +165,30 @@
 
             <h1 class="verify-title">Vérifiez votre adresse e-mail</h1>
 
-            <p class="verify-text">
-                Un lien de confirmation vient d'être envoyé
-                @auth('client')
-                    à <span class="verify-email">{{ auth('client')->user()->email }}</span>.
-                @else
-                    à votre adresse e-mail.
-                @endauth
-                <br>
-                Cliquez sur ce lien pour activer votre compte.
-            </p>
-
-            @if (session('status'))
-                <div class="verify-alert success">{{ session('status') }}</div>
-            @endif
-
             @if (session('error'))
+                {{-- Échec SMTP : on cache le texte générique « un lien vient
+                     d'être envoyé » pour ne pas contredire le bandeau rouge. --}}
                 <div class="verify-alert error">{{ session('error') }}</div>
+                <p class="verify-text">
+                    Votre compte est bien créé. Utilisez le bouton
+                    « Renvoyer l'e-mail de confirmation » ci-dessous dans
+                    quelques minutes.
+                </p>
+            @else
+                <p class="verify-text">
+                    Un lien de confirmation vient d'être envoyé
+                    @auth('client')
+                        à <span class="verify-email">{{ auth('client')->user()->email }}</span>.
+                    @else
+                        à votre adresse e-mail.
+                    @endauth
+                    <br>
+                    Cliquez sur ce lien pour activer votre compte.
+                </p>
+
+                @if (session('status'))
+                    <div class="verify-alert success">{{ session('status') }}</div>
+                @endif
             @endif
 
             <div class="verify-actions">
