@@ -86,10 +86,12 @@ class RegisterController extends Controller
         } else {
             $this->notifyAdminNewClient($client);
         }
-        $this->sendVerificationEmail($client);
+        $ok = $this->sendVerificationEmail($client);
 
         return redirect()->route('client.verify.pending')
-            ->with('verify_email_sent', 'Un email de confirmation a été envoyé à ' . $client->email . '.');
+            ->with('verify_email_sent', $ok
+                ? 'Un email de confirmation a été envoyé à ' . $client->email . '.'
+                : 'Votre compte a bien été créé. L\'envoi de l\'email a échoué pour le moment — merci de réessayer dans quelques minutes via « Renvoyer l\'email ».');
     }
 
     /**
@@ -132,8 +134,13 @@ class RegisterController extends Controller
     /**
      * Lien signé affiché dans l'email : expire au bout de 60 minutes et inclut
      * le hash de l'email pour qu'un changement d'email invalide les anciens liens.
+     *
+     * Retourne true si l'envoi a réussi, false si SMTP a planté (ex. Gmail
+     * injoignable depuis le serveur). On ne LAISSE PLUS l'exception remonter,
+     * sinon toute l'inscription échoue et le client voit une page d'erreur
+     * Laravel alors que son compte a bien été créé.
      */
-    protected function sendVerificationEmail(Client $client): void
+    protected function sendVerificationEmail(Client $client): bool
     {
         $verifyUrl = URL::temporarySignedRoute(
             'client.verify.email',
@@ -144,9 +151,13 @@ class RegisterController extends Controller
             ]
         );
 
-        // TEMP DEBUG: surface the real SMTP error on screen (FTP-only workflow).
-        // Remove this block once email sending works.
-        $client->notify(new ClientVerifyEmail($verifyUrl));
+        try {
+            $client->notify(new ClientVerifyEmail($verifyUrl));
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Email de vérification client #' . $client->id . ' échoué: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
