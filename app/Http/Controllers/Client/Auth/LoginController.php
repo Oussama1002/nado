@@ -51,22 +51,41 @@ public function login(Request $request) {
             'password' => $password,
         ]);
     } else {
-        // Phone login: DB stores phones in several shapes ("+212 6 12 34 56 78",
-        // "+212612345678", "0612345678", …). Strip non-digits on both sides and
-        // match on the last 9 digits (= Moroccan local part, country-code
-        // agnostic) so the user can type whichever form they remember.
+        // Connexion par téléphone : la DB stocke les numéros en plusieurs
+        // formes (« +212 6 12 34 56 78 », « +212612345678 », « 0612345678 »…).
+        // On normalise, on EXIGE un numéro marocain complet (9 chiffres locaux
+        // = GSM/fixe) et on matche sur UN SEUL candidat avec un suffixe exact.
+        //
+        // Sans ces deux garde-fous le flow était dangereux :
+        //  - `email=1` → `$local="1"` → `LIKE '%1'` renvoyait ~10 % des
+        //    clients → bcrypt dans une boucle = amplificateur de DoS ;
+        //  - le premier candidat dont le mot de passe matchait celui tapé
+        //    « gagnait » la session (credential-confusion : l'attaquant se
+        //    connectait sous l'identité d'un inconnu).
         $digits = preg_replace('/\D+/', '', $identifier);
-        if ($digits !== '') {
-            $local = substr($digits, -9); // 9 = length of a MA number without the leading 0 or 212
-            $candidates = Client::query()
-                ->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+',''),'.','') LIKE ?", ['%' . $local])
-                ->get();
-            foreach ($candidates as $candidate) {
-                if (Hash::check($password, $candidate->password)) {
-                    Auth::guard('client')->login($candidate);
-                    $loggedIn = true;
-                    break;
-                }
+        $local  = null;
+        if (strlen($digits) >= 9) {
+            $last9 = substr($digits, -9);
+            // Les numéros marocains locaux commencent par 5/6/7 (GSM/fixe
+            // modernes). On rejette les formats partiels / tronqués.
+            if (preg_match('/^[567]\d{8}$/', $last9)) {
+                $local = $last9;
+            }
+        }
+        if ($local !== null) {
+            // UN SEUL candidat : on matche sur un suffixe EXACT de 10 caractères
+            // (« 0XXXXXXXXX » ou « 212XXXXXXXXX ») après normalisation. Pas de
+            // boucle bcrypt sur un set, pas de « %<fragment> » large.
+            $candidate = Client::query()
+                ->whereRaw(
+                    "RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+',''),'.',''), 10) IN (?, ?)",
+                    ['0' . $local, '212' . $local]
+                )
+                ->limit(1)
+                ->first();
+            if ($candidate && Hash::check($password, $candidate->password)) {
+                Auth::guard('client')->login($candidate);
+                $loggedIn = true;
             }
         }
     }
@@ -148,15 +167,19 @@ private function isSafeRedirect(string $target): bool
         return false;
     }
 
-    // www et non-www du domaine de l'app sont équivalents (le client peut naviguer
-    // sur nado.ma alors que APP_URL est www.nado.ma).
+    // www et non-www du domaine de l'app sont équivalents (le client peut
+    // naviguer sur nado.ma alors que APP_URL est www.nado.ma). On ne liste
+    // QUE les hôtes dérivés de APP_URL — jamais `request()->getHost()`, qui
+    // reflète l'entête Host du client et permettait à un attaquant de forger
+    // n'importe quel domaine (open-redirect : `Host: evil.example` +
+    // `redirect=https://evil.example/steal` passait la vérification).
     $strip = static fn ($h) => preg_replace('/^www\./i', '', strtolower((string) $h));
-    $allowed = [
-        $strip(parse_url(config('app.url'), PHP_URL_HOST)),
-        $strip(request()->getHost()),
-    ];
+    $appHost = $strip(parse_url(config('app.url'), PHP_URL_HOST));
+    if ($appHost === null || $appHost === '') {
+        return false;
+    }
 
-    return in_array($strip($host), $allowed, true);
+    return $strip($host) === $appHost;
 }
 
     protected function guard()

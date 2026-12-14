@@ -72,7 +72,11 @@ class TokenController extends Controller
      */
     public function claimLoyaltyBonus()
     {
-        $client  = Auth::guard('client')->user();
+        $client = Auth::guard('client')->user();
+        // Garde-fou : si la route est un jour sortie du groupe `auth:client`
+        // (refacto), `$client` peut être null et `TokenService::grantLoyaltyBonus`
+        // crasherait sur `$client->getKey()`. On renvoie un 401 propre.
+        abort_unless($client, 401);
         $amount  = TokenService::loyaltyBonusAmount();
         $granted = TokenService::grantLoyaltyBonus($client);
 

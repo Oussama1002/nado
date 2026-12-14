@@ -43,6 +43,12 @@ class ClientActivityService
      * Timeline unifiée des N dernières actions, du plus récent au plus ancien.
      * Chaque entrée : ['date' => Carbon, 'icon' => bi-class, 'color' => tw,
      *                   'label' => string, 'detail' => string, 'url' => ?string].
+     *
+     * IMPORTANT : `$limit` est UN CAP POST-FUSION. Chaque module interroge
+     * au plus 10–30 lignes (limites dures ci-dessous). Si tu as besoin de
+     * plus (export, analytics), ajoute `->limit($limit)` dans chaque bloc,
+     * mais sache que pour un `$limit` élevé × N modules, la charge SQL
+     * explose vite. La timeline admin est plafonnée à 80 et c'est suffisant.
      */
     public function timeline(Client $client, int $limit = 60): Collection
     {
@@ -205,7 +211,7 @@ class ClientActivityService
                         'icon'   => 'bi-coin',
                         'color'  => $delta >= 0 ? 'success' : 'warning',
                         'label'  => 'Tokens ' . ($delta >= 0 ? '+' . $delta : $delta),
-                        'detail' => (string) ($t->reason ?? $t->source ?? ''),
+                        'detail' => (string) ($t->reason ?? ''),
                         'url'    => null,
                     ]);
                 });

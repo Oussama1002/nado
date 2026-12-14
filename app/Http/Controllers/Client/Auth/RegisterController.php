@@ -23,22 +23,28 @@ class RegisterController extends Controller
 
     public function register(Request $request)
     {
-        // Un compte NON vérifié portant cet email n'a jamais été finalisé : on
-        // autorise sa reprise (mise à jour + renvoi du lien) au lieu de bloquer.
-        // Un compte déjà vérifié reste protégé par la règle d'unicité.
+        // Si un compte NON vérifié porte déjà cet email, on NE l'écrase PAS
+        // avec les credentials soumis : un attaquant pourrait « reprendre »
+        // n'importe quel compte abandonné en re-soumettant son email avec son
+        // propre mot de passe, puis la victime cliquait sur le lien de vérif
+        // reçu et l'attaquant se connectait sous son identité.
+        //
+        // À la place : on renvoie le lien de vérification à l'adresse d'origine
+        // (aucun champ modifié) et on explique au visiteur qu'un compte est
+        // déjà en attente de confirmation sur cet email.
         $existing = Client::where('email', $request->email)->first();
-        $takeover = $existing && ! $existing->is_verified;
+        if ($existing && ! $existing->is_verified) {
+            $this->sendVerificationEmail($existing);
+            return redirect()->route('client.verify.pending')
+                ->with('status', 'Un compte en attente de confirmation existe déjà pour cette adresse. Un nouveau lien de vérification vient d\'être envoyé à ' . $existing->email . '.');
+        }
 
         $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => $takeover
-                ? 'required|email|unique:clients,email,' . $existing->id
-                : 'required|email|unique:clients,email',
+            'email'    => 'required|email|unique:clients,email',
             'password' => 'required|string|min:6|confirmed',
             'type'     => 'required|in:pro,particulier,flotte&enchere',
-            'phone'    => $takeover
-                ? 'required|string|max:20|unique:clients,phone,' . $existing->id
-                : 'required|string|max:20|unique:clients,phone',
+            'phone'    => 'required|string|max:20|unique:clients,phone',
             'company'  => 'nullable|string|max:255',
             'ae_role'  => 'nullable|in:vendeur,acheteur',
         ], [
@@ -46,7 +52,6 @@ class RegisterController extends Controller
             'phone.unique' => 'Ce numéro de téléphone est déjà utilisé.',
         ]);
 
-        // Attributs communs (création ou reprise d'un compte non vérifié).
         // Le compte reste inactif jusqu'à la confirmation de l'email.
         $attributes = [
             'name'        => $request->name,
@@ -63,12 +68,7 @@ class RegisterController extends Controller
         ];
 
         try {
-            if ($takeover) {
-                $existing->update($attributes);
-                $client = $existing->refresh();
-            } else {
-                $client = Client::create($attributes);
-            }
+            $client = Client::create($attributes);
         } catch (QueryException $e) {
             // Parenthèses obligatoires : sans elles, `??` s'associe après `===`
             // et l'expression devient `$e->errorInfo[1] ?? (null === 1062)` =
@@ -193,9 +193,13 @@ class RegisterController extends Controller
         }
 
         if (! $client->is_verified) {
+            // On met à jour UNIQUEMENT la vérification email. On ne force
+            // PAS `is_approved=true` : si un admin a désactivé le compte
+            // (fraude suspectée) avant la vérification, son blocage doit
+            // tenir. `is_approved` reste à la valeur fixée à l'inscription
+            // (true par défaut) ou à ce que l'admin a choisi depuis.
             $client->forceFill([
                 'is_verified'    => true,
-                'is_approved'    => true,
                 'otp_code'       => null,
                 'otp_expires_at' => null,
             ])->save();

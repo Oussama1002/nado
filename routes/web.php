@@ -95,7 +95,9 @@ Route::middleware(['auth:client'])->group(function () {
 
 // Client Auth Routes
 Route::get('/client/login', [ClientAuthController::class, 'showLoginForm'])->name('client.login');
-Route::post('/client/login', [ClientAuthController::class, 'login'])->name('client.login.submit');
+Route::post('/client/login', [ClientAuthController::class, 'login'])
+     ->middleware('throttle:10,1') // max 10 tentatives/minute/IP (anti brute-force)
+     ->name('client.login.submit');
 
 // nadoautoenchere login (end any existing client session first)
 // (moved below near nadoautoenchere routes)
