@@ -453,27 +453,97 @@
     </div>
 </div>
 
-{{-- Matricule retiré du formulaire admin : la colonne reste en base (non
-     requise, non unique côté validation : voir AdsRequest::rules) mais
+{{-- Matricule retiré du formulaire admin : la colonne reste en base mais
      n'est plus saisie ici. L'endpoint AJAX `admin.annonces.checkMatricule`
-     reste disponible pour les écrans qui en auraient encore besoin. --}}
+     reste dispo pour les autres écrans qui en auraient encore besoin. --}}
+<style>
+    #annonceAdminForm .nado-missing {
+        box-shadow: 0 0 0 2px #dc3545, 0 0 0 6px rgba(220,53,69,.15) !important;
+        border-color: #dc3545 !important;
+        transition: box-shadow .2s;
+    }
+    #nadoFormToast {
+        position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+        background: #dc3545; color: #fff; padding: 12px 18px; border-radius: 10px;
+        font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+        box-shadow: 0 10px 28px rgba(220,53,69,.35); z-index: 9999;
+        display: none; max-width: calc(100vw - 32px);
+    }
+</style>
+<div id="nadoFormToast" role="status" aria-live="polite"></div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    // Garde-fou générique de soumission : si un champ requis est vide, on
-    // laisse le navigateur afficher son message natif AU BON CHAMP au
-    // lieu de recharger la page sans indication (ex. "year" vide → admin
-    // perdait son travail). Cette validation vivait auparavant dans le
-    // bloc script du champ matricule ; on la garde en place.
-    const form = document.getElementById("annonceAdminForm");
+    // Garde-fou générique AVANT la soumission : si un champ requis est
+    // vide, on scrolle dessus + focus + encadré rouge + petit toast —
+    // SANS recharger la page et SANS vider ce que l'admin a déjà rempli.
+    // (Les file-inputs ne se régénèrent pas après un rechargement, donc
+    // sans ce garde-fou l'admin perd toutes ses photos à chaque oubli.)
+    const form  = document.getElementById("annonceAdminForm");
+    const toast = document.getElementById("nadoFormToast");
     if (!form) return;
-    form.addEventListener("submit", function (e) {
-        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-            if (typeof window.setAnnonceSubmitting === 'function') {
-                window.setAnnonceSubmitting(false);
-            }
-            form.reportValidity();
-            e.preventDefault();
+
+    // Jolis libellés pour le toast, par nom de champ (fallback = label du
+    // DOM, fallback = le `name=` brut).
+    const LABELS = {
+        titre: 'Titre', prix: 'Prix', mark: 'Marque', modele: 'Modèle',
+        city: 'Ville', year: 'Année', km: 'Kilométrage', cv: 'Chevaux (CV)',
+        carburant: 'Carburant', box: 'Boîte de vitesses', origine: 'Origine',
+        nb_Door: 'Nombre de portes', bodywork: 'Carrosserie',
+        premiere_main: 'Première main', etat: 'État',
+    };
+
+    function labelFor(field) {
+        if (!field) return '';
+        if (LABELS[field.name]) return LABELS[field.name];
+        const lbl = form.querySelector('label[for="' + field.id + '"]');
+        if (lbl) return lbl.textContent.trim();
+        return field.name || field.id || 'ce champ';
+    }
+
+    function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    // Trouve le 1er contrôle requis vide (ou à valeur="").
+    function firstMissing() {
+        const controls = form.querySelectorAll('input[required], select[required], textarea[required]');
+        for (const el of controls) {
+            if (el.offsetParent === null) continue; // caché, pas visible
+            const v = (el.value ?? '').trim();
+            if (v === '') return el;
         }
+        return null;
+    }
+
+    // Nettoie les surlignages dès que le user tape dans un champ marqué.
+    form.addEventListener('input', function (e) {
+        if (e.target.classList && e.target.classList.contains('nado-missing')) {
+            e.target.classList.remove('nado-missing');
+        }
+    });
+
+    form.addEventListener("submit", function (e) {
+        const missing = firstMissing();
+        if (!missing) return; // tout va bien, laisser partir
+
+        e.preventDefault();
+        if (typeof window.setAnnonceSubmitting === 'function') {
+            window.setAnnonceSubmitting(false);
+        }
+
+        // Surlignage + scroll + focus. On marque aussi les autres pour
+        // que l'admin les voie d'un coup d'œil, mais on scrolle au 1er.
+        form.querySelectorAll('input[required], select[required], textarea[required]')
+            .forEach(el => { if ((el.value ?? '').trim() === '') el.classList.add('nado-missing'); });
+
+        missing.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { try { missing.focus({ preventScroll: true }); } catch (_) { missing.focus(); } }, 320);
+
+        showToast('Champ obligatoire manquant : ' + labelFor(missing));
     });
 });
 </script>
