@@ -92,11 +92,17 @@ public function index()
     }
     public function proposerPrix(Request $request, $id)
 {
-    Notification::route('mail', 'oussamaelhadi11@gmail.com')
-    ->notify(new AdminNotification(
-        'Nouvelle autoenchère',
-        'Une nouvelle autoenchère a été ajoutée.'
-    ));
+    // Best-effort : si SMTP tombe, la proposition de prix doit quand même
+    // être enregistrée côté user (success back ci-dessous).
+    try {
+        Notification::route('mail', 'oussamaelhadi11@gmail.com')
+            ->notify(new AdminNotification(
+                'Nouvelle autoenchère',
+                'Une nouvelle autoenchère a été ajoutée.'
+            ));
+    } catch (\Throwable $e) {
+        \Log::warning('Admin notify (proposerPrix) failed: ' . $e->getMessage());
+    }
     $request->validate([
         'prix_propose' => 'required|numeric|min:0'
     ]);

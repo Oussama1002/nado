@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ContactFromMail;
 use App\Models\DemandeExpert;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
@@ -55,7 +56,14 @@ class ContactController extends Controller
             'ip'     => $request->ip(),
         ]);
 
-        Mail::to('contact@nado.ma')->send(new ContactFromMail($data));
+        // Envoi best-effort : la demande est déjà persistée en base ci-dessus,
+        // donc un échec SMTP (Gmail injoignable, quota, DNS…) ne doit PAS
+        // priver l'utilisateur de son message de confirmation.
+        try {
+            Mail::to('contact@nado.ma')->send(new ContactFromMail($data));
+        } catch (\Throwable $e) {
+            Log::warning('Contact mail failed (persisted anyway): ' . $e->getMessage());
+        }
 
         // The homepage "Expert NADO" popup submits via fetch and expects JSON,
         // so it can stay on the page and show a confirmation.

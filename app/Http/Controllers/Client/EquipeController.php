@@ -53,11 +53,17 @@ class EquipeController extends Controller
 
         'parent_id' => $client->id, // relie le membre au client principal            
         ]);
-  Notification::route('mail', 'oussamaelhadi11@gmail.com')
-            ->notify(new AdminNotification(
-                "Nouveau membre dans l'equipe ({$client->name}) à approuver",
-                "({$client->name}) vient d'ajouter un membre et attend votre approbation."
-            ));
+        // Best-effort : si SMTP tombe, le membre est déjà créé, on ne doit
+        // pas afficher d'erreur au client principal.
+        try {
+            Notification::route('mail', 'oussamaelhadi11@gmail.com')
+                ->notify(new AdminNotification(
+                    "Nouveau membre dans l'equipe ({$client->name}) à approuver",
+                    "({$client->name}) vient d'ajouter un membre et attend votre approbation."
+                ));
+        } catch (\Throwable $e) {
+            \Log::warning('Admin notify (equipe new member) failed: ' . $e->getMessage());
+        }
         return redirect()->route('client.equipe.index')->with('success', 'Membre ajouté avec succès !');
     }
 

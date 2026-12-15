@@ -141,7 +141,19 @@ class Client extends Authenticatable
 
     public function sendPasswordResetNotification($token)
     {
-        $url = route('client.password.reset', ['token' => $token, 'email' => $this->email]);
-        $this->notify(new \App\Notifications\ClientResetPasswordNotification($url));
+        // Pas d'email sur le compte (inscription par téléphone) → rien à
+        // envoyer, pas d'erreur. Framework : silent accept.
+        if (empty($this->email)) {
+            return;
+        }
+        try {
+            $url = route('client.password.reset', ['token' => $token, 'email' => $this->email]);
+            $this->notify(new \App\Notifications\ClientResetPasswordNotification($url));
+        } catch (\Throwable $e) {
+            // SMTP injoignable, DNS KO, template cassé… on log et on laisse
+            // la demande de reset réussir côté UI (le user peut retenter plus
+            // tard depuis la même page), plutôt que de lui afficher un 500.
+            \Log::warning('Password reset mail failed for client #' . $this->id . ': ' . $e->getMessage());
+        }
     }
 }
