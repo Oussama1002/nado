@@ -307,7 +307,7 @@ class EnchereNotifier
                     : "Résultat : réserve non atteinte (aucun gagnant).\n")
                 . "\n" . $url;
             Mail::raw($body, function ($m) use ($enchere, $vehicule) {
-                $m->to('contact@nado.ma')->subject('Auto Enchère clôturée #' . $enchere->id . ' : ' . $vehicule);
+                $m->to(config('mail.admin_address'))->subject('Auto Enchère clôturée #' . $enchere->id . ' : ' . $vehicule);
             });
         } catch (\Throwable $e) {
             Log::error('Email clôture enchère #' . $enchere->id . ' (admin) échoué : ' . $e->getMessage());
@@ -338,14 +338,14 @@ class EnchereNotifier
             ];
 
             Mail::raw(implode("\n", $lines), function ($m) use ($client) {
-                $m->to('contact@nado.ma')
+                $m->to(config('mail.admin_address'))
                   ->subject('Auto Enchère — validation en attente : ' . ($client->name ?: ('#' . $client->id)));
                 if ($client->email) {
                     $m->replyTo($client->email, $client->name ?: '');
                 }
             });
 
-            Log::info('Notification validation enchère envoyée à contact@nado.ma (client #' . $client->id . ')');
+            Log::info('Notification validation enchère envoyée à ' . config('mail.admin_address') . ' (client #' . $client->id . ')');
         } catch (\Throwable $e) {
             Log::error('Notification validation enchère échouée: ' . $e->getMessage());
         }

@@ -95,7 +95,7 @@ public function index()
     // Best-effort : si SMTP tombe, la proposition de prix doit quand même
     // être enregistrée côté user (success back ci-dessous).
     try {
-        Notification::route('mail', 'oussamaelhadi11@gmail.com')
+        Notification::route('mail', config('mail.admin_address'))
             ->notify(new AdminNotification(
                 'Nouvelle autoenchère',
                 'Une nouvelle autoenchère a été ajoutée.'
@@ -286,7 +286,7 @@ $annonce = Annonces::create(array_merge($ads, [
 
     dispatch(function () use ($notifPayload) {
         try {
-            Notification::route('mail', config('mail.admin_address', 'contact@nado.ma'))
+            Notification::route('mail', config('mail.admin_address'))
                 ->notify(new \App\Notifications\NouvellePropositionNotification($notifPayload));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('New-ad notification failed: '.$e->getMessage());

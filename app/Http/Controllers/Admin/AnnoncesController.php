@@ -100,7 +100,7 @@ public function proposerPrix(Request $request, $id)
     // afterResponse() needs no queue worker - it runs in the same process on shutdown.
     dispatch(function () use ($payload) {
         try {
-            Notification::route('mail', config('mail.admin_address', 'contact@nado.ma'))
+            Notification::route('mail', config('mail.admin_address'))
                 ->notify(new \App\Notifications\NouvellePropositionNotification($payload));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Offer notification failed: ' . $e->getMessage());

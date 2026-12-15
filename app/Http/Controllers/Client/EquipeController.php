@@ -56,7 +56,7 @@ class EquipeController extends Controller
         // Best-effort : si SMTP tombe, le membre est déjà créé, on ne doit
         // pas afficher d'erreur au client principal.
         try {
-            Notification::route('mail', 'oussamaelhadi11@gmail.com')
+            Notification::route('mail', config('mail.admin_address'))
                 ->notify(new AdminNotification(
                     "Nouveau membre dans l'equipe ({$client->name}) à approuver",
                     "({$client->name}) vient d'ajouter un membre et attend votre approbation."

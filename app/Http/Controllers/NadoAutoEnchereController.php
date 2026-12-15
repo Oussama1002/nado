@@ -129,7 +129,7 @@ public function storeSellRequest(Request $request)
             }
             if ($req->message) { $lines[] = ''; $lines[] = 'Message : ' . $req->message; }
             \Illuminate\Support\Facades\Mail::raw(implode("\n", $lines), function ($m) use ($req) {
-                $m->to('contact@nado.ma')->subject('Auto-Enchère — demande de vente #' . $req->id);
+                $m->to(config('mail.admin_address'))->subject('Auto-Enchère — demande de vente #' . $req->id);
             });
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Sell request email failed: ' . $e->getMessage());
@@ -397,7 +397,7 @@ private function dispatchBidNotifications(NadoAutoEnchere $enchere, $client, $mo
 
     dispatch(function () use ($payload) {
         try {
-            Notification::route('mail', config('mail.admin_address', 'contact@nado.ma'))
+            Notification::route('mail', config('mail.admin_address', config('mail.admin_address')))
                 ->notify(new \App\Notifications\NouvellePropositionNotification($payload));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Bid notification failed (admin): '.$e->getMessage());

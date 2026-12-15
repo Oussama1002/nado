@@ -129,7 +129,7 @@ class RegisterController extends Controller
             ];
 
             Mail::raw(implode("\n", $lines), function ($m) use ($client, $typeLabel) {
-                $m->to('contact@nado.ma')
+                $m->to(config('mail.admin_address'))
                   ->subject('Nouveau compte client ' . ($typeLabel ?: '') . ' — ' . ($client->name ?: ('#' . $client->id)));
                 if ($client->email) {
                     $m->replyTo($client->email, $client->name ?: '');

@@ -441,7 +441,7 @@ class VenteController extends Controller
             $body = implode("\n", $lines);
 
             Mail::raw($body, function ($m) use ($request) {
-                $m->to('contact@nado.ma')
+                $m->to(config('mail.admin_address'))
                   ->subject('Nouvelle demande B2B Pro — ' . ($request->company_name ?: $request->name));
                 if ($request->email) {
                     $m->replyTo($request->email, $request->name);

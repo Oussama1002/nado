@@ -60,7 +60,7 @@ class ContactController extends Controller
         // donc un échec SMTP (Gmail injoignable, quota, DNS…) ne doit PAS
         // priver l'utilisateur de son message de confirmation.
         try {
-            Mail::to('contact@nado.ma')->send(new ContactFromMail($data));
+            Mail::to(config('mail.admin_address'))->send(new ContactFromMail($data));
         } catch (\Throwable $e) {
             Log::warning('Contact mail failed (persisted anyway): ' . $e->getMessage());
         }

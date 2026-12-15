@@ -322,7 +322,7 @@ class DemandeController extends Controller
             $subject = "Nouvelle demande : {$demande->nom} — {$carLabel}";
 
             Mail::raw($body, function ($m) use ($subject) {
-                $m->to('contact@nado.ma')->subject($subject);
+                $m->to(config('mail.admin_address'))->subject($subject);
             });
         } catch (\Throwable $e) {
             Log::warning('Demande store admin email failed: ' . $e->getMessage());
@@ -487,7 +487,7 @@ class DemandeController extends Controller
             $subject = "Nouvelle proposition pour la demande de {$demande->nom} -- {$subjectCar}";
 
             Mail::raw($body, function ($m) use ($subject, $imagePaths) {
-                $m->to('contact@nado.ma')->subject($subject);
+                $m->to(config('mail.admin_address'))->subject($subject);
                 foreach ($imagePaths as $p) {
                     $full = Storage::disk('public')->path($p);
                     if (is_file($full)) $m->attach($full);

@@ -106,6 +106,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Admin notifications recipient
+    |--------------------------------------------------------------------------
+    |
+    | Adresse qui reçoit les notifications internes NADO (nouvelles demandes,
+    | nouvelles annonces, propositions, compte client créé, enchère clôturée,
+    | demande de vérification légale…). Centralisée ici pour pouvoir la
+    | changer en un seul endroit — surcharger via `MAIL_ADMIN_ADDRESS` dans
+    | `.env` sur chaque environnement si besoin.
+    |
+    */
+    'admin_address' => env('MAIL_ADMIN_ADDRESS', 'nado.intern@gmail.com'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Markdown Mail Settings
     |--------------------------------------------------------------------------
     |

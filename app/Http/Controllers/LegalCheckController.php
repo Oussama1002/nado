@@ -228,7 +228,7 @@ class LegalCheckController extends Controller
                 . "Demande #{$check->id}\n\n"
                 . "À traiter puis renvoyer le résultat au client via le canal souhaité.",
                 function ($m) {
-                    $m->to('contact@nado.ma')->subject('Demande vérification légale (NARSA en panne)');
+                    $m->to(config('mail.admin_address'))->subject('Demande vérification légale (NARSA en panne)');
                 }
             );
         } catch (\Throwable $e) {
