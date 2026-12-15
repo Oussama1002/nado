@@ -176,7 +176,7 @@
                         <div class="arg-lcard-price">{{ number_format($ad->prix, 0, ',', ' ') }} MAD</div>
                         <div class="arg-lcard-meta">
                             {{ $ad->year ?? '—' }}
-                            @if($ad->kilometrage) · {{ number_format($ad->kilometrage, 0, ',', ' ') }} km @endif
+                            @if($ad->km) · {{ number_format($ad->km, 0, ',', ' ') }} km @endif
                         </div>
                     </div>
                 </a>

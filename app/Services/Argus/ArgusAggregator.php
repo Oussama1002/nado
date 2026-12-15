@@ -49,14 +49,14 @@ class ArgusAggregator
                     return [];
                 }
 
-                $listings = $this->listingsQuery($brand, $model)->get(['prix', 'kilometrage', 'year']);
+                $listings = $this->listingsQuery($brand, $model)->get(['prix', 'km', 'year']);
 
                 return [
                     'brand'          => ['id' => $brand->id, 'name' => $brand->name, 'slug' => Str::slug($brand->name)],
                     'model'          => ['id' => $model->id, 'name' => $model->name, 'slug' => Str::slug($model->name)],
                     'listings_count' => $listings->count(),
                     'median'         => $this->median($listings->pluck('prix')->filter()->map(fn ($v) => (float) $v)->all()),
-                    'km_median'      => $this->median($listings->pluck('kilometrage')->filter()->map(fn ($v) => (float) $v)->all()),
+                    'km_median'      => $this->median($listings->pluck('km')->filter()->map(fn ($v) => (float) $v)->all()),
                 ];
             },
         );
@@ -429,10 +429,10 @@ class ArgusAggregator
 
         $listings = $this->listingsQuery($brand, $model)
             ->orderByDesc('created_at')
-            ->get(['id', 'prix', 'kilometrage', 'year', 'created_at']);
+            ->get(['id', 'prix', 'km', 'year', 'created_at']);
 
         $prices = $listings->pluck('prix')->filter()->map(fn ($v) => (float) $v)->values()->all();
-        $kms    = $listings->pluck('kilometrage')->filter()->map(fn ($v) => (float) $v)->values()->all();
+        $kms    = $listings->pluck('km')->filter()->map(fn ($v) => (float) $v)->values()->all();
 
         $median = $this->median($prices);
         $p25    = $this->percentile($prices, 25);
@@ -531,7 +531,7 @@ class ArgusAggregator
         $out = [];
         foreach ($groups as $year => $items) {
             $prices = $items->pluck('prix')->filter()->map(fn ($v) => (float) $v)->all();
-            $kms    = $items->pluck('kilometrage')->filter()->map(fn ($v) => (float) $v)->all();
+            $kms    = $items->pluck('km')->filter()->map(fn ($v) => (float) $v)->all();
             $out[] = [
                 'year'      => (int) $year,
                 'count'     => $items->count(),
