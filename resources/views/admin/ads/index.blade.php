@@ -20,12 +20,25 @@
         </div>
           <div class="card-body">
             <style>
-              #example thead th { vertical-align: middle; white-space: nowrap; }
-              #example tbody td, #example tbody th { vertical-align: middle; }
+              /* Alignement haut pour que « DACIA », « 7 », « 2026-12-… »
+                 restent collés en haut de la rangée même quand la cellule
+                 Titre a 4 lignes, au lieu d'être centrés verticalement
+                 à mi-hauteur de la rangée. */
+              #example thead th {
+                vertical-align: top !important;
+                white-space: nowrap;
+                padding-top: 12px;
+              }
+              #example tbody td,
+              #example tbody th {
+                vertical-align: top !important;
+                padding-top: 14px;
+              }
               #example tbody td:nth-child(2) {
                 max-width: 260px;
                 white-space: normal;
                 word-break: break-word;
+                line-height: 1.35;
               }
             </style>
             <div class="table-responsive">
