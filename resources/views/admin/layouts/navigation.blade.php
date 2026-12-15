@@ -142,6 +142,9 @@
                             <li class="submenu-item {{ str_contains($current_route, 'admin.whatsapp.pros.') ? 'active' : '' }}">
                                 <a href="{{ route('admin.whatsapp.pros.index') }}" class="submenu-link">Pros WhatsApp</a>
                             </li>
+                            <li class="submenu-item {{ str_contains($current_route, 'admin.whatsapp.broadcasts.') ? 'active' : '' }}">
+                                <a href="{{ route('admin.whatsapp.broadcasts.index') }}" class="submenu-link">Diffusions</a>
+                            </li>
                             <li class="submenu-item {{ str_contains($current_route, 'admin.whatsapp.templates.') ? 'active' : '' }}">
                                 <a href="{{ route('admin.whatsapp.templates.index') }}" class="submenu-link">Templates</a>
                             </li>

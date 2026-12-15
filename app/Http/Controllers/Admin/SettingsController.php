@@ -27,6 +27,7 @@ class SettingsController extends Controller
         'discovery'  => ['label' => 'Découverte acheteur',     'icon' => 'bi-search-heart'],
         'community'  => ['label' => 'Communauté & contenu',    'icon' => 'bi-chat-square-heart'],
         'demandes'   => ['label' => 'Demandes — Diffusion',    'icon' => 'bi-megaphone-fill'],
+        'annonces'   => ['label' => 'Annonces — Diffusion',    'icon' => 'bi-broadcast'],
         'finance'    => ['label' => 'Financement',             'icon' => 'bi-cash-coin'],
         'leads'      => ['label' => 'Leads & Wallet',          'icon' => 'bi-envelope-paper'],
         'ads'        => ['label' => 'Publicité',               'icon' => 'bi-megaphone'],

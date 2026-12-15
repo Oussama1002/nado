@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Demande;
 use App\Models\ProWhatsappRecipient;
+use App\Models\WhatsappBroadcast;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -78,17 +79,36 @@ class DemandeBroadcaster
         }
 
         foreach ($recipients as $r) {
+            $base = [
+                'channel'         => 'whatsapp',
+                'subject_type'    => 'demande',
+                'subject_id'      => $demande->id,
+                'recipient_phone' => $r->phone,
+                'recipient_id'    => $r->id,
+                'template_name'   => $templateName,
+            ];
             try {
                 $res = $this->wa->sendTemplate($r->phone, $templateName, $templateLang, $vars);
                 if (! empty($res['ok'])) {
                     $r->last_broadcast_at = now();
                     $r->broadcast_count = ($r->broadcast_count ?? 0) + 1;
                     $r->saveQuietly();
+                    WhatsappBroadcast::record($base + ['status' => 'sent']);
                 } else {
-                    Log::warning('Demande WA template failed for ' . $r->phone . ': ' . ($res['error'] ?? 'unknown'));
+                    $err = $res['error'] ?? 'unknown';
+                    Log::warning('Demande WA template failed for ' . $r->phone . ': ' . $err);
+                    WhatsappBroadcast::record($base + [
+                        'status'     => 'failed',
+                        'error_code' => isset($res['code']) ? (string) $res['code'] : null,
+                        'error_text' => (string) $err,
+                    ]);
                 }
             } catch (\Throwable $e) {
                 Log::warning('Demande WA template exception for ' . $r->phone . ': ' . $e->getMessage());
+                WhatsappBroadcast::record($base + [
+                    'status'     => 'failed',
+                    'error_text' => $e->getMessage(),
+                ]);
             }
         }
     }
@@ -105,6 +125,11 @@ class DemandeBroadcaster
             return;
         }
 
+        $base = [
+            'channel'      => 'facebook',
+            'subject_type' => 'demande',
+            'subject_id'   => $demande->id,
+        ];
         try {
             $response = Http::timeout(8)->asForm()->post(
                 "https://graph.facebook.com/{$apiVer}/{$pageId}/feed",
@@ -115,11 +140,22 @@ class DemandeBroadcaster
                 ]
             );
 
-            if (! $response->successful()) {
+            if ($response->successful()) {
+                WhatsappBroadcast::record($base + ['status' => 'sent']);
+            } else {
                 Log::warning('Demande FB post failed: HTTP ' . $response->status() . ' — ' . $response->body());
+                WhatsappBroadcast::record($base + [
+                    'status'     => 'failed',
+                    'error_code' => (string) $response->status(),
+                    'error_text' => (string) $response->body(),
+                ]);
             }
         } catch (\Throwable $e) {
             Log::warning('Demande FB post exception: ' . $e->getMessage());
+            WhatsappBroadcast::record($base + [
+                'status'     => 'failed',
+                'error_text' => $e->getMessage(),
+            ]);
         }
     }
 

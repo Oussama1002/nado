@@ -140,6 +140,7 @@ public function toggleHomepage(Request $request)
     public function approve($id)
     {
         $ad = Annonces::with('pack')->findOrFail($id);
+        $wasActive = (bool) $ad->active;
         $ad->active = true;
         $ad->save();
 
@@ -148,6 +149,18 @@ public function toggleHomepage(Request $request)
         Cache::forget('similar_adsp');
         Cache::forget('similar_ads_pro');
         Cache::forget('similar_ads');
+
+        // Nouvelle annonce activée pour la 1ʳᵉ fois → diffusion WhatsApp
+        // Pros + Facebook (best-effort, chaque canal a son flag settings).
+        // On évite de rediffuser une annonce qui était déjà en ligne et qu'un
+        // admin ré-approuve (ex. après édition).
+        if (! $wasActive) {
+            try {
+                app(\App\Services\AnnonceBroadcaster::class)->broadcast($ad);
+            } catch (\Throwable $e) {
+                \Log::warning('AnnonceBroadcaster failed: ' . $e->getMessage());
+            }
+        }
 
         // Premium pack → débiter les tokens du propriétaire À L'APPROBATION, une
         // seule fois (premium_charged_at). Si le propriétaire n'est pas un client

@@ -662,6 +662,10 @@ Route::prefix('admin/whatsapp')->name('admin.whatsapp.')
         Route::get('/', [\App\Http\Controllers\Admin\WhatsAppInboxController::class, 'index'])->name('index');
         Route::post('/start', [\App\Http\Controllers\Admin\WhatsAppInboxController::class, 'start'])->name('start');
 
+        // Journal des diffusions (WhatsApp + Facebook) — lecture seule.
+        // Doit précéder la route param /{conversation}.
+        Route::get('broadcasts',              [\App\Http\Controllers\Admin\BroadcastController::class, 'index'])->name('broadcasts.index');
+
         // Pros WhatsApp — carnet des numéros destinataires de diffusions
         // (nouvelles demandes acheteur, mais aussi push d'annonces ou d'enchères).
         // Doit précéder la route param /{conversation} pour que "pros" ne soit pas

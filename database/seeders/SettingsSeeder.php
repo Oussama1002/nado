@@ -147,6 +147,32 @@ class SettingsSeeder extends Seeder
                 ['auto_extend_minutes', 'int', 2, 'Prolongation auto (minutes)'],
             ],
 
+            // ──────────── annonces (diffusion multi-canaux) ──────────────
+            // Nouvelle annonce approuvée → broadcast WhatsApp (template Meta)
+            // vers les numéros Pros + post Facebook Page. Flags OFF par
+            // défaut : on les active une fois le template Meta validé.
+            'annonces' => [
+                ['broadcast_whatsapp_enabled', 'bool', false,
+                    'Diffusion WhatsApp vers les Pros à l\'approbation d\'une annonce',
+                    true, false,
+                    'Nécessite un template Meta approuvé (différent de celui des demandes).'],
+                ['whatsapp_template_name', 'string', '',
+                    'Nom exact du template Meta approuvé (ex. nouvelle_annonce_pros)',
+                    false, false],
+                ['whatsapp_template_lang', 'string', 'fr',
+                    'Langue du template (code BCP-47)',
+                    false, false],
+                ['broadcast_facebook_enabled', 'bool', false,
+                    'Publication automatique sur la Page Facebook NADO activée',
+                    true, false],
+                ['facebook_page_id', 'string', '',
+                    'ID Page Facebook (vide = fallback sur Demandes > FB Page ID)',
+                    false, false],
+                ['facebook_page_access_token', 'string', '',
+                    'Page Access Token (vide = fallback sur Demandes > FB token)',
+                    false, true],
+            ],
+
             // ──────────── demandes (diffusion multi-canaux) ──────────────
             // Nouvelle demande acheteur → broadcast WhatsApp (template Meta)
             // vers les numéros "Pros" + post Facebook Page + message prêt-
