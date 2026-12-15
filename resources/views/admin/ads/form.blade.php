@@ -453,117 +453,28 @@
     </div>
 </div>
 
-                                                            <div class="col-12 col-md-6 my-2">
-    <div class="form-group col">
-        <label for="matricule">Matricule</label>
-        <input type="text"
-               id="matricule"
-               name="matricule"
-               class="form-control @error('matricule') is-invalid @enderror"
-               placeholder="ex: 71134-H-6"
-               value="{{ old('matricule', $ads->matricule) }}">
-        <div id="matricule-live-error" class="invalid-feedback" style="display:none;">
-            Ce matricule est déjà utilisé par une autre annonce.
-        </div>
-        @error('matricule')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
-    </div>
-</div>
+{{-- Matricule retiré du formulaire admin : la colonne reste en base (non
+     requise, non unique côté validation : voir AdsRequest::rules) mais
+     n'est plus saisie ici. L'endpoint AJAX `admin.annonces.checkMatricule`
+     reste disponible pour les écrans qui en auraient encore besoin. --}}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const matriculeInput = document.getElementById("matricule");
-    const liveError      = document.getElementById("matricule-live-error");
-    const form           = matriculeInput.closest("form");
-    const ignoreId       = {{ (int) ($ads->id ?? 0) }};
-    const checkUrl       = @json(route('admin.annonces.checkMatricule'));
-    const csrf           = @json(csrf_token());
-    let   debounce       = null;
-    let   lastChecked    = null;
-
-    function setInvalid(msg) {
-        matriculeInput.classList.add("is-invalid");
-        liveError.textContent = msg;
-        liveError.style.display = "block";
-    }
-    function clearInvalid() {
-        matriculeInput.classList.remove("is-invalid");
-        liveError.style.display = "none";
-    }
-
-    matriculeInput.addEventListener("input", function () {
-        let value = matriculeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        let formatted = "";
-        if (value.length > 0)  formatted += value.substring(0, 5);
-        if (value.length > 5)  formatted += "-" + value.substring(5, 6);
-        if (value.length > 6)  formatted += "-" + value.substring(6, 8);
-        matriculeInput.value = formatted;
-        clearInvalid();
-
-        clearTimeout(debounce);
-        const current = formatted;
-        if (!current) return;
-        debounce = setTimeout(() => probe(current), 350);
-    });
-
-    async function probe(mat) {
-        try {
-            const url = checkUrl + "?matricule=" + encodeURIComponent(mat) + "&ignore_id=" + ignoreId;
-            const res = await fetch(url, { headers: { "Accept": "application/json", "X-CSRF-TOKEN": csrf } });
-            if (!res.ok) return;
-            const data = await res.json();
-            lastChecked = { mat, taken: !!data.taken };
-            if (data.taken && matriculeInput.value === mat) {
-                setInvalid("Ce matricule est déjà utilisé par une autre annonce.");
+    // Garde-fou générique de soumission : si un champ requis est vide, on
+    // laisse le navigateur afficher son message natif AU BON CHAMP au
+    // lieu de recharger la page sans indication (ex. "year" vide → admin
+    // perdait son travail). Cette validation vivait auparavant dans le
+    // bloc script du champ matricule ; on la garde en place.
+    const form = document.getElementById("annonceAdminForm");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            if (typeof window.setAnnonceSubmitting === 'function') {
+                window.setAnnonceSubmitting(false);
             }
-        } catch (_) { /* network blip — let server-side validation catch it */ }
-    }
-
-    if (form) {
-        form.addEventListener("submit", async function (e) {
-            // Garde-fou : si un champ requis est vide, on laisse le navigateur
-            // afficher son message natif sur le bon champ — PAS de rechargement
-            // de page, PAS de spinner. On intercepte avant la probe matricule.
-            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-                if (typeof window.setAnnonceSubmitting === 'function') {
-                    window.setAnnonceSubmitting(false);
-                }
-                // reportValidity() ouvre la bulle d'erreur + focus le champ.
-                form.reportValidity();
-                e.preventDefault();
-                return;
-            }
-
-            const mat = matriculeInput.value.trim();
-            if (!mat) return; // matricule optional
-            if (lastChecked && lastChecked.mat === mat && !lastChecked.taken) return;
+            form.reportValidity();
             e.preventDefault();
-            await probe(mat);
-            if (lastChecked && lastChecked.taken) {
-                // Matricule déjà pris : on libère le bouton "Enregistrement…"
-                // pour que l'admin puisse corriger et resoumettre.
-                if (typeof window.setAnnonceSubmitting === 'function') {
-                    window.setAnnonceSubmitting(false);
-                }
-                matriculeInput.scrollIntoView({ behavior: "smooth", block: "center" });
-                matriculeInput.focus();
-                return;
-            }
-            // Avant la soumission programmatique (qui bypass la validation
-            // HTML5 native), on refait un contrôle. Les navigateurs ne
-            // déclenchent pas `required` sur un `form.submit()` scripté : sans
-            // ce garde-fou, un champ requis vide partait quand même au serveur
-            // et causait le rechargement complet de la page.
-            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-                if (typeof window.setAnnonceSubmitting === 'function') {
-                    window.setAnnonceSubmitting(false);
-                }
-                form.reportValidity();
-                return;
-            }
-            form.submit();
-        });
-    }
+        }
+    });
 });
 </script>
                                     <div class="col-12 d-flex justify-content-center">
