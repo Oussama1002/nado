@@ -417,7 +417,7 @@ class VenteController extends Controller
         $vente->year    = $request->fleet_size ?? 'N/A';
         $vente->save();
 
-        // Notify contact@nado.ma of the new B2B request
+        // Notify admin of the new B2B request
         try {
             $lines = [
                 'Nouvelle demande de vente B2B professionnelle',

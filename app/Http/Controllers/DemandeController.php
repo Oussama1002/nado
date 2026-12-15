@@ -285,7 +285,7 @@ class DemandeController extends Controller
             Log::warning('DemandeBroadcaster failed: ' . $e->getMessage());
         }
 
-        // Notification admin (contact@nado.ma) à chaque nouvelle demande — même
+        // Notification admin à chaque nouvelle demande — même
         // logique best-effort que la notification "proposition" plus bas : un
         // échec SMTP ne doit JAMAIS bloquer la soumission du demandeur.
         try {

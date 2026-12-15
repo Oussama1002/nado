@@ -104,7 +104,7 @@ class RegisterController extends Controller
     }
 
     /**
-     * Notifie contact@nado.ma qu'un nouveau client vient de créer un compte.
+     * Notifie l'admin qu'un nouveau client vient de créer un compte.
      * N'interrompt jamais l'inscription si l'envoi échoue.
      */
     protected function notifyAdminNewClient(Client $client): void

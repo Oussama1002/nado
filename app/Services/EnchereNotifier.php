@@ -265,7 +265,7 @@ class EnchereNotifier
     }
 
     /**
-     * Prévient le gagnant (et contact@nado.ma) à la clôture d'une enchère.
+     * Prévient le gagnant (et l'admin) à la clôture d'une enchère.
      * Best-effort.
      */
     public static function winnerDeclared(NadoAutoEnchere $enchere, ?Client $winner, float $amount): void
@@ -315,7 +315,7 @@ class EnchereNotifier
     }
 
     /**
-     * Informe contact@nado.ma qu'un client attend la validation de son accès
+     * Informe l'admin qu'un client attend la validation de son accès
      * Auto Enchère. N'interrompt jamais le flux si l'envoi échoue.
      */
     public static function adminPending(Client $client): void
