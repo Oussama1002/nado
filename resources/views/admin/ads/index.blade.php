@@ -19,6 +19,15 @@
             </div>
         </div>
           <div class="card-body">
+            <style>
+              #example thead th { vertical-align: middle; white-space: nowrap; }
+              #example tbody td, #example tbody th { vertical-align: middle; }
+              #example tbody td:nth-child(2) {
+                max-width: 260px;
+                white-space: normal;
+                word-break: break-word;
+              }
+            </style>
             <div class="table-responsive">
               <table class="table table-striped mb-0 display" id="example">
                   <thead>
