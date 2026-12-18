@@ -392,6 +392,16 @@ class SettingsSeeder extends Seeder
                     'Webhook — App Secret',
                     false, true,
                     'developers.facebook.com → votre App → Paramètres → De base → « App secret » (cliquer « Afficher »). Sert à valider la signature X-Hub-Signature-256 de chaque webhook entrant.'],
+
+                ['template_pv_name', 'string', '',
+                    'Meta — Nom du template « PV de réception »',
+                    false, false,
+                    'Nom EXACT du template WhatsApp (catégorie UTILITY) utilisé par le bouton « Envoyer par WhatsApp » sur chaque PV de la fiche véhicule. Doit accepter 3 variables : {{1}} = véhicule, {{2}} = date du PV, {{3}} = résumé (OK / N anomalies). Laisser vide tant que le template n\'est pas APPROVED côté Meta.'],
+
+                ['template_pv_lang', 'string', 'fr',
+                    'Meta — Langue du template PV',
+                    false, false,
+                    'Code langue du template « PV de réception » (fr ou ar).'],
             ],
 
             // ───────────────────────── global ───────────────────────────

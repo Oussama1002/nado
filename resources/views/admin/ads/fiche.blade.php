@@ -73,6 +73,9 @@
             @if (session('success'))
                 <div class="alert alert-success">{{ session('success') }}</div>
             @endif
+            @if (session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
             @if ($errors->any())
                 <div class="alert alert-danger">
                     <ul style="margin:0; padding-left:20px;">
@@ -322,6 +325,30 @@
                                     @else
                                         <span class="pv-ok-badge">Tout OK</span>
                                     @endif
+
+                                    {{-- Envoi WhatsApp du PV --}}
+                                    @php $defaultPhone = $ad->buyer_phone ?: ($ad->phone ?: ''); @endphp
+                                    <details class="inline-form" style="margin:0;">
+                                        <summary class="btn btn-sm btn-outline-success" style="display:inline-flex; gap:4px; align-items:center;">
+                                            <i class="bi bi-whatsapp"></i> WhatsApp
+                                        </summary>
+                                        <form method="POST" action="{{ route('admin.annonces.fiche.pv.whatsapp', [$ad->id, $pv->id]) }}"
+                                              style="position:absolute; z-index:10; background:#fff; padding:12px; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,.1); margin-top:4px; min-width:260px;">
+                                            @csrf
+                                            <label style="font-size:12px; color:#64748b; font-weight:600;">Numéro destinataire</label>
+                                            <input type="tel" name="phone" class="form-control form-control-sm" required
+                                                   value="{{ $defaultPhone }}" placeholder="+212 6…">
+                                            <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:8px;">
+                                                <button type="submit" class="btn btn-sm btn-success">
+                                                    <i class="bi bi-send"></i> Envoyer
+                                                </button>
+                                            </div>
+                                            @if (!settings('whatsapp.template_pv_name'))
+                                                <div style="color:#b91c1c; font-size:11px; margin-top:6px;">⚠️ Template Meta non configuré (Settings &gt; WhatsApp)</div>
+                                            @endif
+                                        </form>
+                                    </details>
+
                                     <form action="{{ route('admin.annonces.fiche.pv.destroy', [$ad->id, $pv->id]) }}" method="POST" onsubmit="return confirm('Supprimer ce PV ?');" style="margin:0;">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></button>

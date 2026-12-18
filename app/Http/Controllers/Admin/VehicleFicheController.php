@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Annonces;
 use App\Models\VehicleExpense;
 use App\Models\VehicleInspection;
+use App\Models\WhatsappBroadcast;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -195,6 +197,73 @@ class VehicleFicheController extends Controller
         return redirect()
             ->route('admin.annonces.fiche', $ad->id)
             ->with('success', 'PV supprimé.');
+    }
+
+    /**
+     * Envoie le résumé d'un PV de réception au destinataire indiqué, via un
+     * template WhatsApp pré-approuvé. Les paramètres du template (nom + langue)
+     * sont lus dans les settings `whatsapp.template_pv_name` /
+     * `whatsapp.template_pv_lang`, pour ne pas hardcoder un nom qui dépendrait
+     * du statut d'approbation Meta. Si le template n'est pas configuré,
+     * la requête est refusée proprement avec un message explicite — rien ne
+     * part côté API, rien ne casse l'UX.
+     *
+     * Chaque envoi (succès ou échec) est tracé dans `whatsapp_broadcasts`
+     * pour que le tableau Diffusions admin l'affiche.
+     */
+    public function sendInspectionWhatsapp(Request $request, $id, $pvId, WhatsAppService $wa)
+    {
+        $ad = Annonces::findOrFail($id);
+        $pv = VehicleInspection::where('annonce_id', $ad->id)
+            ->where('id', $pvId)
+            ->firstOrFail();
+
+        $data = $request->validate([
+            'phone' => 'required|string|max:40',
+        ]);
+
+        $templateName = (string) settings('whatsapp.template_pv_name', '');
+        $templateLang = (string) settings('whatsapp.template_pv_lang', 'fr') ?: 'fr';
+
+        if ($templateName === '') {
+            return back()->with('error', 'Template WhatsApp non configuré (admin > Settings > WhatsApp > « Template PV de réception »). Impossible d\'envoyer.');
+        }
+
+        // Variables à injecter dans le template (ordre = {{1}}, {{2}}, {{3}}).
+        $vehicle = trim((optional($ad->brand)->name ?? $ad->mark) . ' '
+                     . (optional($ad->modeleRelation)->name ?? $ad->modele)
+                     . ($ad->year ? ' ' . $ad->year : '')) ?: ('Véhicule #' . $ad->id);
+
+        $dateStr = optional($pv->inspected_at)->format('d/m/Y')
+                   ?? $pv->created_at->format('d/m/Y');
+
+        $summary = $pv->anomalies_count > 0
+            ? ($pv->anomalies_count . ' anomalie' . ($pv->anomalies_count > 1 ? 's' : '') . ' constatée' . ($pv->anomalies_count > 1 ? 's' : ''))
+            : 'Aucune anomalie, tout est conforme';
+
+        $result = $wa->sendTemplate(
+            $data['phone'],
+            $templateName,
+            $templateLang,
+            [$vehicle, $dateStr, $summary]
+        );
+
+        WhatsappBroadcast::record([
+            'channel'         => 'whatsapp',
+            'subject_type'    => 'annonce',
+            'subject_id'      => $ad->id,
+            'recipient_phone' => $data['phone'],
+            'template_name'   => $templateName,
+            'status'          => ($result['ok'] ?? false) ? 'sent' : 'failed',
+            'error_code'      => isset($result['ok']) && ! $result['ok'] ? ($result['code'] ?? null) : null,
+            'error_text'      => isset($result['ok']) && ! $result['ok'] ? ($result['error'] ?? null) : null,
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->with('error', 'Envoi WhatsApp échoué : ' . ($result['error'] ?? 'erreur inconnue'));
+        }
+
+        return back()->with('success', 'PV envoyé par WhatsApp à ' . $data['phone'] . '.');
     }
 
     /* -------------------------------------------------------------------
