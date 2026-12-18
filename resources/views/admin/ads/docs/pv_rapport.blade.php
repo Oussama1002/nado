@@ -41,46 +41,48 @@
         </div>
     @endif
 
-    {{-- Les 6 postes --}}
-    <div class="block">
-        <div class="block-title">Postes de contrôle</div>
-        @php $cats = $pv->categories ?? []; @endphp
-        <table class="lines" style="margin-top:0;">
-            <thead>
-                <tr><th style="width:36px;"></th><th>Poste</th><th style="width:100px;">Statut</th><th>Notes</th></tr>
-            </thead>
-            <tbody>
-                @foreach ($categories as $key => $meta)
-                    @php $c = $cats[$key] ?? ['status' => 'ok', 'notes' => null, 'photos' => []]; @endphp
-                    <tr>
-                        <td style="font-size:20px;">{{ $meta['icon'] }}</td>
-                        <td><strong>{{ $meta['label'] }}</strong></td>
-                        <td>
-                            @if (($c['status'] ?? 'ok') === 'anomalie')
-                                <span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">ANOMALIE</span>
-                            @else
-                                <span style="background:#dcfce7; color:#166534; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">OK</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if (!empty($c['notes']))
-                                <div style="color:#334155;">{{ $c['notes'] }}</div>
-                            @else
-                                <span style="color:#94a3b8;">—</span>
-                            @endif
-                            @if (!empty($c['photos']))
-                                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-                                    @foreach ($c['photos'] as $p)
-                                        <img src="{{ asset('storage/' . $p) }}" style="width:70px; height:70px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;">
-                                    @endforeach
-                                </div>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    {{-- Postes de contrôle groupés par thème --}}
+    @php $cats = $pv->categories ?? []; @endphp
+    @foreach (\App\Models\VehicleInspection::categoriesByGroup() as $groupLabel => $items)
+        <div class="block">
+            <div class="block-title">{{ $groupLabel }}</div>
+            <table class="lines" style="margin-top:0;">
+                <thead>
+                    <tr><th style="width:36px;"></th><th>Poste</th><th style="width:100px;">Statut</th><th>Notes</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $key => $meta)
+                        @php $c = $cats[$key] ?? ['status' => 'ok', 'notes' => null, 'photos' => []]; @endphp
+                        <tr>
+                            <td style="font-size:20px;">{{ $meta['icon'] }}</td>
+                            <td><strong>{{ $meta['label'] }}</strong></td>
+                            <td>
+                                @if (($c['status'] ?? 'ok') === 'anomalie')
+                                    <span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">ANOMALIE</span>
+                                @else
+                                    <span style="background:#dcfce7; color:#166534; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">OK</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if (!empty($c['notes']))
+                                    <div style="color:#334155;">{{ $c['notes'] }}</div>
+                                @else
+                                    <span style="color:#94a3b8;">—</span>
+                                @endif
+                                @if (!empty($c['photos']))
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                                        @foreach ($c['photos'] as $p)
+                                            <img src="{{ asset('storage/' . $p) }}" style="width:70px; height:70px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;">
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endforeach
 
     {{-- Notes générales --}}
     @if (!empty($pv->notes_general))

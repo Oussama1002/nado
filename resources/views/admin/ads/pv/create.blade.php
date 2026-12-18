@@ -29,6 +29,8 @@
         .toggle-group label { padding:5px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600; color:#64748b; margin:0; transition:all .15s; }
         .toggle-group input:checked + label.ok  { background:#22c55e; color:#fff; }
         .toggle-group input:checked + label.ano { background:#ef4444; color:#fff; }
+        .group-head { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#1459DD; margin:18px 0 8px; padding-bottom:6px; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; }
+        .group-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#1459DD; margin-right:8px; }
         .pv-actions { display:flex; justify-content:space-between; align-items:center; margin-top:20px; gap:10px; flex-wrap:wrap; }
     </style>
 
@@ -74,32 +76,51 @@
                     <small class="text-muted">JPG, PNG ou WEBP — 6 Mo max par photo.</small>
                 </div>
 
-                {{-- 6 postes de contrôle --}}
+                {{-- Postes de contrôle groupés --}}
                 <div class="pv-section">
-                    <h3 class="pv-section-title"><i class="bi bi-list-check"></i> Postes de contrôle</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <h3 class="pv-section-title" style="margin:0; border:none; padding:0;">
+                            <i class="bi bi-list-check"></i> Postes de contrôle
+                            <small style="color:#64748b; font-size:12px; font-weight:400;">({{ count(\App\Models\VehicleInspection::CATEGORIES) }} postes)</small>
+                        </h3>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="setAllStatus('ok')">
+                                <i class="bi bi-check-all"></i> Tout OK
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="setAllStatus('ano')">
+                                <i class="bi bi-exclamation-circle"></i> Tout Anomalie
+                            </button>
+                        </div>
+                    </div>
 
-                    @foreach (\App\Models\VehicleInspection::CATEGORIES as $key => $meta)
-                        <div class="cat-card">
-                            <div class="cat-head">
-                                <div class="cat-title">{{ $meta['icon'] }} {{ $meta['label'] }}</div>
-                                <div class="toggle-group">
-                                    <input type="radio" name="category[{{ $key }}][status]" id="{{ $key }}_ok" value="ok"
-                                           {{ old("category.$key.status", 'ok') === 'ok' ? 'checked' : '' }}>
-                                    <label for="{{ $key }}_ok" class="ok">OK</label>
+                    @foreach (\App\Models\VehicleInspection::categoriesByGroup() as $groupLabel => $items)
+                        <div class="group-head">
+                            <span class="group-dot"></span>{{ $groupLabel }}
+                            <small style="color:#94a3b8; font-weight:400; margin-left:6px;">({{ count($items) }})</small>
+                        </div>
+                        @foreach ($items as $key => $meta)
+                            <div class="cat-card">
+                                <div class="cat-head">
+                                    <div class="cat-title">{{ $meta['icon'] }} {{ $meta['label'] }}</div>
+                                    <div class="toggle-group">
+                                        <input type="radio" name="category[{{ $key }}][status]" id="{{ $key }}_ok" value="ok"
+                                               {{ old("category.$key.status", 'ok') === 'ok' ? 'checked' : '' }}>
+                                        <label for="{{ $key }}_ok" class="ok">OK</label>
 
-                                    <input type="radio" name="category[{{ $key }}][status]" id="{{ $key }}_ano" value="anomalie"
-                                           {{ old("category.$key.status") === 'anomalie' ? 'checked' : '' }}>
-                                    <label for="{{ $key }}_ano" class="ano">Anomalie</label>
+                                        <input type="radio" name="category[{{ $key }}][status]" id="{{ $key }}_ano" value="anomalie"
+                                               {{ old("category.$key.status") === 'anomalie' ? 'checked' : '' }}>
+                                        <label for="{{ $key }}_ano" class="ano">Anomalie</label>
+                                    </div>
+                                </div>
+                                <textarea name="category[{{ $key }}][notes]" rows="2" class="form-control"
+                                          placeholder="Notes pour {{ strtolower($meta['label']) }} (optionnel)">{{ old("category.$key.notes") }}</textarea>
+                                <div style="margin-top:8px;">
+                                    <label class="form-label" style="font-size:12px; font-weight:500;">Photos ({{ strtolower($meta['label']) }}, 2 max)</label>
+                                    <input type="file" name="category_photos[{{ $key }}][]" accept="image/*" multiple
+                                           class="form-control form-control-sm" onchange="limitTo(this, 2)">
                                 </div>
                             </div>
-                            <textarea name="category[{{ $key }}][notes]" rows="2" class="form-control"
-                                      placeholder="Notes pour {{ strtolower($meta['label']) }} (optionnel)">{{ old("category.$key.notes") }}</textarea>
-                            <div style="margin-top:8px;">
-                                <label class="form-label" style="font-size:12px; font-weight:500;">Photos ({{ strtolower($meta['label']) }}, 2 max)</label>
-                                <input type="file" name="category_photos[{{ $key }}][]" accept="image/*" multiple
-                                       class="form-control form-control-sm" onchange="limitTo(this, 2)">
-                            </div>
-                        </div>
+                        @endforeach
                     @endforeach
                 </div>
 
@@ -129,6 +150,13 @@
             alert('Vous avez sélectionné ' + input.files.length + ' fichiers, mais ' + max + ' max sont autorisés.');
             input.value = '';
         }
+    }
+    // Coche OK ou Anomalie pour TOUS les postes d'un coup — utile pour un
+    // véhicule 100 % conforme (clic sur « Tout OK ») ou pour bulk-flagger
+    // avant de rectifier les postes concernés.
+    function setAllStatus(which) {
+        const suffix = which === 'ano' ? '_ano' : '_ok';
+        document.querySelectorAll('input[type="radio"][id$="' + suffix + '"]').forEach(r => { r.checked = true; });
     }
 </script>
 @endsection
