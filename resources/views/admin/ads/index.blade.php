@@ -67,7 +67,7 @@
                       <td class="text-center"> @if ($ad->active == 1) <i class="bi bi-check text-success"></i> @else <i class="bi bi-dash-circle text-danger"></i> @endif </td>
                       <td>
                         <div class="d-flex gap-2 w-100 justify-content-end">
-                          <a href="{{ route('admin.annonces.fiche', $ad->id) }}" class="btn btn-outline-primary" title="Fiche véhicule"><i class="bi bi-clipboard2-check"></i></a>
+                          @if(admin_can('dms'))<a href="{{ route('admin.annonces.fiche', $ad->id) }}" class="btn btn-outline-primary" title="Fiche véhicule"><i class="bi bi-clipboard2-check"></i></a>@endif
                           @if(admin_can('annonces','modify'))<a href="{{ route("admin.annonces.edit" , $ad)}}" class="btn btn-info">Update</a>@endif
                           @include('admin.partials.deleteBtn', [  "url" =>  route('admin.annonces.destroy' , $ad), "module" => "annonces" ])
                         </div>

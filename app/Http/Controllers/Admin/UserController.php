@@ -21,6 +21,7 @@ class UserController extends Controller
      */
     public const MODULES = [
         'annonces'    => 'Annonces',
+        'dms'         => 'Stock DMS (fiche véhicule, prix, PV, dépenses, documents)',
         'demandes'    => 'Demandes',
         'clients'     => 'Clients',
         'ventes'      => 'Ventes',

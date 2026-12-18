@@ -87,7 +87,9 @@
             {{-- Barre d'onglets --}}
             <div class="tab-nav">
                 <a href="{{ route('admin.annonces.showAnnonce', $ad->id) }}"><i class="bi bi-eye"></i> Aperçu annonce</a>
-                <a href="{{ route('admin.annonces.edit', $ad->id) }}"><i class="bi bi-pencil"></i> Éditer</a>
+                @if(admin_can('annonces','modify'))
+                    <a href="{{ route('admin.annonces.edit', $ad->id) }}"><i class="bi bi-pencil"></i> Éditer</a>
+                @endif
                 <a href="{{ route('admin.annonces.fiche', $ad->id) }}" class="active"><i class="bi bi-clipboard2-check"></i> Fiche véhicule</a>
             </div>
 

@@ -14,6 +14,22 @@ use Illuminate\Support\Facades\Auth;
 class VehicleFicheController extends Controller
 {
     /**
+     * L'accès au module Stock DMS est gardé par la permission admin "dms".
+     * Un utilisateur sans cette permission (même s'il a "annonces") reçoit un
+     * 403 sur toutes les actions de ce contrôleur — fiche, deal, PV, dépenses,
+     * documents et stock.
+     */
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            if (! admin_can('dms')) {
+                abort(403, 'Vous n\'avez pas accès au Stock DMS.');
+            }
+            return $next($request);
+        });
+    }
+
+    /**
      * Les canaux de vente disponibles (clé → libellé).
      */
     public const SALE_CHANNELS = [
