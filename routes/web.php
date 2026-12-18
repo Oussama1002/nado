@@ -462,6 +462,18 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     // Photos : suppression d'une photo + définition de l'image principale (carte + détail).
     Route::post('annonces/{id}/deleteImage', [AnnoncesController::class, 'deleteImage'])->name('annonces.deleteImage');
     Route::post('annonces/{id}/primary-image', [AnnoncesController::class, 'setPrimaryImage'])->name('annonces.setPrimary');
+
+    // Fiche véhicule (vue DMS : récap, PV de réception, dépenses, docs)
+    // Doit rester AU-DESSUS de Route::resource('annonces') pour ne pas être avalé par {annonce}.
+    Route::get('annonces/{id}/fiche', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'show'])
+        ->name('annonces.fiche');
+    Route::get('annonces/{id}/fiche/pv/new', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'createInspection'])
+        ->name('annonces.fiche.pv.create');
+    Route::post('annonces/{id}/fiche/pv', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'storeInspection'])
+        ->name('annonces.fiche.pv.store');
+    Route::delete('annonces/{id}/fiche/pv/{pvId}', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'destroyInspection'])
+        ->name('annonces.fiche.pv.destroy');
+
     Route::resource('annonces', AnnoncesController::class);
 
     // Argus Nado — ops dashboard
