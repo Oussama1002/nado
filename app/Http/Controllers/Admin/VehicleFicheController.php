@@ -246,6 +246,31 @@ class VehicleFicheController extends Controller
     }
 
     /**
+     * Rapport imprimable d'un PV (HTML autonome prêt à imprimer en PDF
+     * via le navigateur). Montre toutes les catégories, photos et notes
+     * d'un PV donné, avec en-tête NADO et bloc signatures.
+     */
+    public function showInspectionReport($id, $pvId)
+    {
+        $ad = Annonces::findOrFail($id);
+        $pv = VehicleInspection::where('annonce_id', $ad->id)
+            ->where('id', $pvId)
+            ->firstOrFail();
+
+        $docNumber = 'PV-' . str_pad((string) $ad->id, 5, '0', STR_PAD_LEFT)
+                     . '-' . str_pad((string) $pv->id, 4, '0', STR_PAD_LEFT);
+
+        return view('admin.ads.docs.pv_rapport', [
+            'ad'        => $ad,
+            'pv'        => $pv,
+            'docTitle'  => 'Rapport PV de réception',
+            'docNumber' => $docNumber,
+            'issuedAt'  => now(),
+            'categories' => VehicleInspection::CATEGORIES,
+        ]);
+    }
+
+    /**
      * Envoie le résumé d'un PV de réception au destinataire indiqué, via un
      * template WhatsApp pré-approuvé. Les paramètres du template (nom + langue)
      * sont lus dans les settings `whatsapp.template_pv_name` /

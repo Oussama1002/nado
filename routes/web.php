@@ -481,6 +481,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         ->name('annonces.fiche.pv.store');
     Route::delete('annonces/{id}/fiche/pv/{pvId}', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'destroyInspection'])
         ->name('annonces.fiche.pv.destroy');
+    Route::get('annonces/{id}/fiche/pv/{pvId}/rapport', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'showInspectionReport'])
+        ->name('annonces.fiche.pv.rapport');
     Route::post('annonces/{id}/fiche/pv/{pvId}/whatsapp', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'sendInspectionWhatsapp'])
         ->name('annonces.fiche.pv.whatsapp');
 

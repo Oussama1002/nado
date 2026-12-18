@@ -328,6 +328,13 @@
                                         <span class="pv-ok-badge">Tout OK</span>
                                     @endif
 
+                                    {{-- Rapport imprimable (PDF via navigateur) --}}
+                                    <a href="{{ route('admin.annonces.fiche.pv.rapport', [$ad->id, $pv->id]) }}"
+                                       target="_blank" class="btn btn-sm btn-outline-primary"
+                                       title="Rapport imprimable (PDF)">
+                                        <i class="bi bi-file-earmark-pdf"></i> Rapport
+                                    </a>
+
                                     {{-- Envoi WhatsApp du PV --}}
                                     @php $defaultPhone = $ad->buyer_phone ?: ($ad->phone ?: ''); @endphp
                                     <details class="inline-form" style="margin:0;">
