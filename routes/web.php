@@ -463,16 +463,32 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('annonces/{id}/deleteImage', [AnnoncesController::class, 'deleteImage'])->name('annonces.deleteImage');
     Route::post('annonces/{id}/primary-image', [AnnoncesController::class, 'setPrimaryImage'])->name('annonces.setPrimary');
 
-    // Fiche véhicule (vue DMS : récap, PV de réception, dépenses, docs)
+    // Fiche véhicule (vue DMS : récap, deal, PV, dépenses, docs)
     // Doit rester AU-DESSUS de Route::resource('annonces') pour ne pas être avalé par {annonce}.
     Route::get('annonces/{id}/fiche', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'show'])
         ->name('annonces.fiche');
+
+    // Deal financier + acheteur (update inline)
+    Route::post('annonces/{id}/fiche/deal', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'updateDeal'])
+        ->name('annonces.fiche.deal.update');
+
+    // PV de réception
     Route::get('annonces/{id}/fiche/pv/new', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'createInspection'])
         ->name('annonces.fiche.pv.create');
     Route::post('annonces/{id}/fiche/pv', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'storeInspection'])
         ->name('annonces.fiche.pv.store');
     Route::delete('annonces/{id}/fiche/pv/{pvId}', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'destroyInspection'])
         ->name('annonces.fiche.pv.destroy');
+
+    // Dépenses
+    Route::post('annonces/{id}/fiche/expense', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'storeExpense'])
+        ->name('annonces.fiche.expense.store');
+    Route::delete('annonces/{id}/fiche/expense/{expenseId}', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'destroyExpense'])
+        ->name('annonces.fiche.expense.destroy');
+
+    // Documents imprimables (navigateur → Imprimer / Enregistrer en PDF)
+    Route::get('annonces/{id}/fiche/document/{type}', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'document'])
+        ->name('annonces.fiche.document');
 
     Route::resource('annonces', AnnoncesController::class);
 

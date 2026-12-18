@@ -4,16 +4,39 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Annonces;
+use App\Models\VehicleExpense;
 use App\Models\VehicleInspection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class VehicleFicheController extends Controller
 {
     /**
-     * Fiche véhicule complète (vue DMS) pour une annonce.
+     * Les canaux de vente disponibles (clé → libellé).
      */
+    public const SALE_CHANNELS = [
+        'salle_de_vente' => 'Salle de vente',
+        'en_ligne'       => 'En ligne',
+        'telephonique'   => 'Téléphonique',
+        'auto_enchere'   => 'Auto-Enchère',
+        'autre'          => 'Autre',
+    ];
+
+    public const DEAL_STATUSES = [
+        'en_stock' => 'En stock',
+        'reserve'  => 'Réservé',
+        'vendu'    => 'Vendu',
+    ];
+
+    public const ACQUISITION_TYPES = [
+        'depot_vente'    => 'Dépôt-vente',
+        'achat_revente'  => 'Achat-revente',
+        'mandat'         => 'Mandat',
+    ];
+
+    /* -------------------------------------------------------------------
+     | Fiche véhicule — vue consolidée
+     |-------------------------------------------------------------------*/
     public function show($id)
     {
         $ad = Annonces::findOrFail($id);
@@ -21,16 +44,69 @@ class VehicleFicheController extends Controller
             ->orderBy('inspected_at', 'desc')
             ->orderBy('id', 'desc')
             ->get();
+        $expenses = VehicleExpense::where('annonce_id', $ad->id)
+            ->orderBy('happened_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $totalExpenses = $expenses->sum('amount');
+        $profit = ($ad->sale_price !== null && $ad->purchase_price !== null)
+            ? ((float) $ad->sale_price - (float) $ad->purchase_price - (float) $totalExpenses)
+            : null;
+
+        $daysInStock = null;
+        if ($ad->entry_date) {
+            $endDate = $ad->sale_date ?? now();
+            $daysInStock = (int) $ad->entry_date->diffInDays($endDate);
+        }
 
         return view('admin.ads.fiche', [
             'ad' => $ad,
             'inspections' => $inspections,
+            'expenses'      => $expenses,
+            'totalExpenses' => $totalExpenses,
+            'profit'        => $profit,
+            'daysInStock'   => $daysInStock,
+            'saleChannels'  => self::SALE_CHANNELS,
+            'dealStatuses'  => self::DEAL_STATUSES,
+            'acquisitionTypes' => self::ACQUISITION_TYPES,
         ]);
     }
 
-    /**
-     * Formulaire de création d'un nouveau PV de réception.
-     */
+    /* -------------------------------------------------------------------
+     | Deal (achat/vente/acheteur/statut) — update inline
+     |-------------------------------------------------------------------*/
+    public function updateDeal(Request $request, $id)
+    {
+        $ad = Annonces::findOrFail($id);
+
+        $data = $request->validate([
+            'acquisition_type' => 'nullable|string|in:' . implode(',', array_keys(self::ACQUISITION_TYPES)),
+            'purchase_price'   => 'nullable|numeric|min:0|max:99999999',
+            'sale_price'       => 'nullable|numeric|min:0|max:99999999',
+            'entry_date'       => 'nullable|date',
+            'sale_date'        => 'nullable|date',
+            'sale_channel'     => 'nullable|string|in:' . implode(',', array_keys(self::SALE_CHANNELS)),
+            'deal_status'      => 'nullable|string|in:' . implode(',', array_keys(self::DEAL_STATUSES)),
+            'buyer_name'       => 'nullable|string|max:160',
+            'buyer_phone'      => 'nullable|string|max:40',
+            'buyer_email'      => 'nullable|email|max:160',
+            'buyer_cin'        => 'nullable|string|max:40',
+            'buyer_address'    => 'nullable|string|max:255',
+            'deal_notes'       => 'nullable|string|max:5000',
+        ]);
+
+        $ad->fill($data);
+        $ad->save();
+
+        return redirect()
+            ->route('admin.annonces.fiche', $ad->id)
+            ->with('success', 'Fiche véhicule mise à jour.');
+    }
+
+    /* -------------------------------------------------------------------
+     | PV de réception
+     |-------------------------------------------------------------------*/
     public function createInspection($id)
     {
         $ad = Annonces::findOrFail($id);
@@ -41,9 +117,6 @@ class VehicleFicheController extends Controller
         ]);
     }
 
-    /**
-     * Enregistre un nouveau PV.
-     */
     public function storeInspection(Request $request, $id)
     {
         $ad = Annonces::findOrFail($id);
@@ -56,7 +129,6 @@ class VehicleFicheController extends Controller
             'photos_generales.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
         ]);
 
-        // Photos générales (jusqu'à 3)
         $generalPaths = [];
         if ($request->hasFile('photos_generales')) {
             foreach (array_slice($request->file('photos_generales'), 0, 3) as $file) {
@@ -66,7 +138,6 @@ class VehicleFicheController extends Controller
             }
         }
 
-        // Catégories : construit un tableau propre
         $cats = [];
         $anomaliesCount = 0;
         foreach (array_keys(VehicleInspection::CATEGORIES) as $key) {
@@ -76,7 +147,6 @@ class VehicleFicheController extends Controller
                 : 'ok';
             $notes = isset($data['notes']) ? trim((string) $data['notes']) : null;
 
-            // Photos par catégorie (optionnelles, 2 max par poste)
             $catPhotos = [];
             $uploaded = $request->file("category_photos.$key", []);
             if (is_array($uploaded)) {
@@ -98,7 +168,7 @@ class VehicleFicheController extends Controller
             ];
         }
 
-        $pv = VehicleInspection::create([
+        VehicleInspection::create([
             'annonce_id'      => $ad->id,
             'admin_id'        => Auth::guard('admin')->id(),
             'inspector_name'  => $validated['inspector_name'],
@@ -114,9 +184,6 @@ class VehicleFicheController extends Controller
             ->with('success', 'PV de réception enregistré.');
     }
 
-    /**
-     * Supprime un PV (soft delete).
-     */
     public function destroyInspection($id, $pvId)
     {
         $ad = Annonces::findOrFail($id);
@@ -128,5 +195,83 @@ class VehicleFicheController extends Controller
         return redirect()
             ->route('admin.annonces.fiche', $ad->id)
             ->with('success', 'PV supprimé.');
+    }
+
+    /* -------------------------------------------------------------------
+     | Dépenses
+     |-------------------------------------------------------------------*/
+    public function storeExpense(Request $request, $id)
+    {
+        $ad = Annonces::findOrFail($id);
+
+        $data = $request->validate([
+            'label'  => 'required|string|max:160',
+            'amount' => 'required|numeric|min:0|max:9999999',
+            'happened_at' => 'nullable|date',
+            'notes'  => 'nullable|string|max:1000',
+        ]);
+
+        VehicleExpense::create([
+            'annonce_id'  => $ad->id,
+            'admin_id'    => Auth::guard('admin')->id(),
+            'label'       => $data['label'],
+            'amount'      => $data['amount'],
+            'happened_at' => $data['happened_at'] ?? now()->toDateString(),
+            'notes'       => $data['notes'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('admin.annonces.fiche', $ad->id)
+            ->with('success', 'Dépense ajoutée.');
+    }
+
+    public function destroyExpense($id, $expenseId)
+    {
+        $ad = Annonces::findOrFail($id);
+        $ex = VehicleExpense::where('annonce_id', $ad->id)
+            ->where('id', $expenseId)
+            ->firstOrFail();
+        $ex->delete();
+
+        return redirect()
+            ->route('admin.annonces.fiche', $ad->id)
+            ->with('success', 'Dépense supprimée.');
+    }
+
+    /* -------------------------------------------------------------------
+     | Documents imprimables (Proforma / Facture / Bon réservation / Bon livraison)
+     |
+     | Chaque route renvoie une page HTML autonome prête à être imprimée
+     | ou sauvegardée en PDF via le navigateur (Ctrl+P → Enregistrer en PDF).
+     | On évite ainsi une lib PDF supplémentaire sur un serveur sans composer.
+     |-------------------------------------------------------------------*/
+    public function document($id, $type)
+    {
+        $ad = Annonces::findOrFail($id);
+
+        $allowed = ['proforma', 'facture', 'bon-reservation', 'bon-livraison'];
+        if (!in_array($type, $allowed, true)) {
+            abort(404);
+        }
+
+        $totalExpenses = VehicleExpense::where('annonce_id', $ad->id)->sum('amount');
+
+        $meta = [
+            'proforma'        => ['title' => 'Facture Proforma',   'ref' => 'PRO'],
+            'facture'         => ['title' => 'Facture',            'ref' => 'FAC'],
+            'bon-reservation' => ['title' => 'Bon de Réservation', 'ref' => 'BRS'],
+            'bon-livraison'   => ['title' => 'Bon de Livraison',   'ref' => 'BLV'],
+        ];
+
+        $number = $meta[$type]['ref'] . '-' . str_pad((string) $ad->id, 5, '0', STR_PAD_LEFT);
+
+        return view('admin.ads.docs.' . $type, [
+            'ad'       => $ad,
+            'totalExpenses' => $totalExpenses,
+            'docTitle' => $meta[$type]['title'],
+            'docRef'   => $meta[$type]['ref'],
+            'docNumber' => $number,
+            'issuedAt' => now(),
+        ]);
     }
 }

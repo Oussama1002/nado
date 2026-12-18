@@ -133,6 +133,21 @@ protected $fillable = [
     'toit_panoramique',
     'barres_de_toit',
     'vitres_surteintees',
+
+    // Fiche véhicule DMS — champs opérationnels (achat, vente, acheteur, suivi)
+    'acquisition_type',
+    'purchase_price',
+    'sale_price',
+    'entry_date',
+    'sale_date',
+    'sale_channel',
+    'deal_status',
+    'buyer_name',
+    'buyer_phone',
+    'buyer_email',
+    'buyer_cin',
+    'buyer_address',
+    'deal_notes',
 ];
 
 
@@ -145,6 +160,11 @@ protected $fillable = [
         'pro' => 'boolean',
     'images' => 'array', // now Laravel will automatically decode JSON into a PHP array
     'premium_charged_at' => 'datetime',
+    // Fiche DMS
+    'entry_date' => 'date',
+    'sale_date'  => 'date',
+    'purchase_price' => 'decimal:2',
+    'sale_price'     => 'decimal:2',
 ];
         // ... tu peux ajouter les autres si besoin
 
