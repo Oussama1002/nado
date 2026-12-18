@@ -37,6 +37,36 @@ class VehicleFicheController extends Controller
     ];
 
     /* -------------------------------------------------------------------
+     | Stock DMS — liste consolidée de toutes les annonces (vue sidebar)
+     |-------------------------------------------------------------------*/
+    public function stockIndex(Request $request)
+    {
+        $status = $request->query('status'); // en_stock | reserve | vendu | null (tous)
+
+        $q = Annonces::query()->orderBy('id', 'desc');
+        if (in_array($status, array_keys(self::DEAL_STATUSES), true)) {
+            $q->where('deal_status', $status);
+        }
+
+        $ads = $q->paginate(30)->withQueryString();
+
+        // Compteurs rapides par statut (pour les tuiles en haut)
+        $counts = [
+            'total'   => Annonces::count(),
+            'en_stock'=> Annonces::where('deal_status', 'en_stock')->count(),
+            'reserve' => Annonces::where('deal_status', 'reserve')->count(),
+            'vendu'   => Annonces::where('deal_status', 'vendu')->count(),
+        ];
+
+        return view('admin.ads.stock', [
+            'ads'          => $ads,
+            'counts'       => $counts,
+            'filterStatus' => $status,
+            'dealStatuses' => self::DEAL_STATUSES,
+        ]);
+    }
+
+    /* -------------------------------------------------------------------
      | Fiche véhicule — vue consolidée
      |-------------------------------------------------------------------*/
     public function show($id)

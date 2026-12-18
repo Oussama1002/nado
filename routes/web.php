@@ -465,6 +465,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
 
     // Fiche véhicule (vue DMS : récap, deal, PV, dépenses, docs)
     // Doit rester AU-DESSUS de Route::resource('annonces') pour ne pas être avalé par {annonce}.
+    Route::get('annonces/stock', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'stockIndex'])
+        ->name('annonces.stock');
     Route::get('annonces/{id}/fiche', [\App\Http\Controllers\Admin\VehicleFicheController::class, 'show'])
         ->name('annonces.fiche');
 

@@ -88,6 +88,9 @@
                             <li @class(['submenu-item', 'active' => request()->routeIs('admin.annonces.create')])>
                                 <a href="{{ route('admin.annonces.create') }}">New</a>
                             </li>
+                            <li @class(['submenu-item', 'active' => request()->routeIs('admin.annonces.stock')])>
+                                <a href="{{ route('admin.annonces.stock') }}">📋 Stock DMS</a>
+                            </li>
                         </ul>
                     </li>
                     @endif
