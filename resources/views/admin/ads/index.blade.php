@@ -34,24 +34,16 @@
                 vertical-align: top !important;
                 padding-top: 14px;
               }
-              #example tbody td:nth-child(2) {
-                max-width: 260px;
-                white-space: normal;
-                word-break: break-word;
-                line-height: 1.35;
-              }
             </style>
             <div class="table-responsive">
               <table class="table table-striped mb-0 display" id="example">
                   <thead>
                       <tr>
                           <th>#</th>
-                          <th>titre</th>
                           <th>mark</th>
                           <th>modele</th>
                           <th>views</th>
                           <th>Home Page</th>
-
                           <th>date</th>
                           <th>Active</th>
                           <th class="d-flex justify-content-end">Action</th>
@@ -61,7 +53,6 @@
                     @foreach($ads as $ad)
                     <tr>
                       <th scope="row">{{ $ad->id; }}</th>
-                      <td>{{ $ad->titre; }}</td>
                      <td>{{ $ad->brand ? $ad->brand->name : '-' }}</td>
 <td>{{ $ad->modeleRelation ? $ad->modeleRelation->name : '-' }}</td>
 
@@ -87,7 +78,6 @@
                   <tfoot>
                       <tr>
                         <th>Id</th>
-                        <th>titre</th>
                         <th>mark</th>
                         <th>modele</th>
                         <th>views</th>
