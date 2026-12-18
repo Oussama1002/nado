@@ -56,7 +56,7 @@
                         <div>
                             <label class="form-label">Nom de l'inspecteur *</label>
                             <input type="text" name="inspector_name" class="form-control" required
-                                   value="{{ old('inspector_name') }}" placeholder="Ex. Redouane FRID">
+                                   value="{{ old('inspector_name') }}" placeholder="Nom et prénom de l'inspecteur">
                         </div>
                         <div>
                             <label class="form-label">Date d'inspection</label>
