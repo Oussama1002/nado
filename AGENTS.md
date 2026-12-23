@@ -87,7 +87,7 @@ When adding a nav link/icon, update ALL relevant copies. The top-bar strip (mail
 - Seed via `database/seeders/SettingsSeeder.php` (idempotent, won't overwrite admin-changed values). Admin UI: `Admin\SettingsController` (groups in its `GROUPS` const) + `admin/settings/*` routes. Some modules manage their settings on their own page instead (Nado Radio).
 
 ### 4.5 Images / media
-- Uploads → `storage/app/public/ads/` (and `/vente`, `/imgslider`, `/songs`, …), served via the **`public/storage` symlink** (prod has a `/fix-symlink` route). Reference with `asset('storage/…')`.
+- Uploads → `storage/app/public/ads/` (and `/vente`, `/imgslider`, `/songs`, …), served via the **`public/storage` symlink** (prod: `~/public_html/storage` → `~/nado/storage/app/public`; create it over SSH with `ln -s`, the old public `/fix-symlink` route was removed). Reference with `asset('storage/…')`.
 - `annonces.images` is cast to array but is a **twice-encoded JSON string** on older rows; the real photos are often in the **`media` relation** (`Annonces::media()`). Use the media fallback when `images` is empty (see `BuyController`/detail view patterns).
 - `annonces.mark` and `annonces.modele` hold **brand/model IDs** (FK to `Brand` / `Modele` via `brand()` / `modeleRelation()`) on new rows, **names** on migrated rows. `annonces.city` is a **name** (not an ID).
 
@@ -125,6 +125,8 @@ Stored like `+212 6…`. Use `<input type="tel">` (NOT `type="number"`, which re
 - **Open Graph / share previews** (detail page): `og:image` must be the real main photo (compute from `images[0]` or first `media`), absolute URL; WhatsApp/Facebook cache the preview (use the FB Sharing Debugger to refresh).
 - **Classifier guardrails**: avoid commits/changes that look like weakening security (POST→GET on mutations) or leaking secrets (hardcoded API keys in config) — use env vars and keep CSRF.
 - **New migrations**: use the project's dated filename style; guard with `Schema::hasColumn` for idempotency.
+- **Admin route auth**: every admin route needs `auth:admin` (route or group). `module.access` now redirects guests to `admin.login`, but don't rely on it alone. Watch for admin controllers reused by public routes (e.g. `/annonces/{id}` used to serve the admin preview publicly — now a 301 to `achat.detail`). Laravel: a later route with the same method+URI silently overrides an earlier one.
+- **Never commit data**: DB dumps, lead lists, archives and `old_version/` are git-ignored. Keep them out of the repo.
 
 ---
 

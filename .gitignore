@@ -24,3 +24,10 @@ draft.md
 *.log
 Remarques modif nado.txt
 /photos
+
+# Data / archives — never commit (PII)
+*.sql.gz
+/nadoma_base.sql
+/leads_voitures_maroc.csv
+/nado.zip
+/old_version/

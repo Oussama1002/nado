@@ -71,9 +71,15 @@ class ModuleAccess
     {
         $user = Auth::guard('admin')->user();
 
-        // Non connecté → laisse auth:admin gérer (ce middleware vient après).
+        // Non connecté → refusé. Ne JAMAIS laisser passer : plusieurs contrôleurs
+        // admin n'appliquent que ce middleware (dans leur __construct), sans
+        // auth:admin — un invité serait sinon servi sur des routes d'admin.
         if (! $user) {
-            return $next($request);
+            if ($request->expectsJson()) {
+                abort(401, 'Non authentifié.');
+            }
+
+            return redirect()->guest(route('admin.login'));
         }
 
         // Les admins passent partout.

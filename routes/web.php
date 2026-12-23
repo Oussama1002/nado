@@ -78,7 +78,9 @@ Route::get('/locale/{locale}', function (string $locale) {
 })->name('locale.switch');
 
 Route::get('/admin/annonces/approval', [AnnoncesController::class, 'approval'])->name('admin.annonces.approval');
-Route::get('/admin/annonces/showAnnonce/{id}', [AnnoncesController::class, 'showAnnonce'])->name('admin.annonces.showAnnonce');
+Route::get('/admin/annonces/showAnnonce/{id}', [AnnoncesController::class, 'showAnnonce'])
+    ->middleware(['auth:admin', 'module.access'])
+    ->name('admin.annonces.showAnnonce');
 Route::get('/', [FrontController::class, 'index']);
 Route::get('/articles/{slug}', [FrontController::class, 'articleShow'])
     ->name('articles.show');
@@ -328,7 +330,20 @@ Route::get('/accessoires', [AccessoiresController::class, 'index'])->name('acces
 
 // Nado Radio — page lifestyle opt-in, gated par le flag radio.enabled (OFF → 404).
 Route::get('/nado-radio', [RadioController::class, 'index'])->name('nado-radio.index');
-Route::get('/annonces/{id}', [AnnoncesController::class, 'show'])->name('annonces.show');
+// Ancienne URL publique : servait l'aperçu ADMIN (annonces inactives incluses)
+// à n'importe qui. Désormais : 301 vers la fiche publique si l'annonce est
+// active, 404 sinon. L'aperçu admin reste sur /admin/annonces/{id}.
+Route::get('/annonces/{id}', function ($id) {
+    $annonce = \App\Models\Annonces::where('active', 1)->findOrFail($id);
+    $brand  = $annonce->brand?->name ?? (is_numeric($annonce->mark) ? '' : (string) $annonce->mark);
+    $modele = $annonce->modeleRelation?->name ?? (is_numeric($annonce->modele) ? '' : (string) $annonce->modele);
+
+    return redirect()->route('achat.detail', [
+        'marque' => str_replace(' ', '', $brand) ?: 'voiture',
+        'modele' => str_replace(' ', '', $modele) ?: 'occasion',
+        'id'     => $annonce->id,
+    ], 301);
+})->whereNumber('id')->name('annonces.show');
 
 Route::resource('/services', ServicesController::class);
 Route::resource('/financement', FinancementController::class);
@@ -372,7 +387,7 @@ Route::middleware('auth')->get('/annonce', function () {
 })->name('dashboard');
 Route::get('/admin/autoenchere/nav', function () {
     return view('admin.layouts.autoenchere_navigation');
-})->name('admin.autoenchere.nav');
+})->middleware('auth:admin')->name('admin.autoenchere.nav');
 
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/clients/approval', [ClientApprovalController::class, 'index'])->name('admin.clients.approval');
@@ -434,6 +449,7 @@ Route::middleware(['auth:admin', 'module.access'])->group(function () {
     Route::post('entretiens/create/{annonce}', [\App\Http\Controllers\Admin\EntretienController::class, 'create'])->name('entretiens.create');
 });
 Route::post('/admin/annonces/toggle-homepage', [App\Http\Controllers\Admin\AnnoncesController::class, 'toggleHomepage'])
+    ->middleware(['auth:admin', 'module.access'])
     ->name('admin.annonces.toggleHomepage');
 // ⬇️ place this before the resource
 Route::get('/achat/models-by-brand/{brandId}', [BuyController::class, 'getModelsByBrand'])
@@ -839,24 +855,3 @@ Route::prefix('admin/community')->name('admin.community.')
         Route::resource('guides', \App\Http\Controllers\Admin\ModelGuideController::class)->except(['show']);
         Route::resource('episodes', \App\Http\Controllers\Admin\EpisodeController::class)->except(['show']);
     });
-
-Route::get('/fix-symlink', function () {
-    // 1. The source of the images
-    $target = storage_path('app/public');
-
-    // 2. The destination (Your public_html folder)
-    $link = base_path('public_html/storage');
-
-    // Check if a wrong folder already exists there
-    if (file_exists($link)) {
-        return "Error: A 'storage' folder already exists in public_html. <br>Please Go to FTP > public_html and DELETE the 'storage' folder, then refresh this page.";
-    }
-
-    // Create the link
-    try {
-        symlink($target, $link);
-        return "✅ Success! Symlink created inside public_html.";
-    } catch (\Exception $e) {
-        return "Error: " . $e->getMessage();
-    }
-});
