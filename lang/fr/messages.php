@@ -1730,6 +1730,9 @@ return [
         'veh_create_subtitle' => 'Ajoutez un véhicule à votre flotte.',
         'veh_edit_title'      => 'Modifier un véhicule',
         'veh_edit_subtitle'   => 'Mettez à jour les informations du véhicule.',
+        'veh_locked'          => "Cette enchère est en cours, terminée ou a déjà reçu des offres : elle ne peut plus être modifiée ni supprimée. Contactez l'équipe NADO pour toute correction.",
+        'veh_updated'         => 'Véhicule mis à jour avec succès.',
+        'veh_deleted'         => 'Véhicule supprimé avec succès.',
     ],
 
     'extra' => [

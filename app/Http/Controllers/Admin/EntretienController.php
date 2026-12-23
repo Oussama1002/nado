@@ -61,4 +61,14 @@ class EntretienController extends Controller
         return redirect()->route('admin.entretiens.index')
                          ->with('success', "L'entretien a été mis à jour avec succès !");
     }
+
+    // Delete the entretien (bouton « Supprimer » de la liste ; droit 'delete'
+    // du module annonces vérifié par module.access).
+    public function destroy(Entretien $entretien)
+    {
+        $entretien->delete();
+
+        return redirect()->route('admin.entretiens.index')
+                         ->with('success', "L'entretien a été supprimé avec succès.");
+    }
 }

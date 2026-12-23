@@ -1,5 +1,8 @@
 @extends('layouts.client')
 
+{{-- Édition, par le vendeur, d'un véhicule Auto Enchère (NadoAutoEnchere).
+     Seuls les champs descriptifs sont modifiables (cf. ClientNadoAutoEnchereController::EDITABLE) ;
+     prix d'enchère, statut, dates et photos restent gérés par l'admin. --}}
 @section('client_title', __('messages.cannonce.veh_edit_title'))
 @section('client_subtitle', __('messages.cannonce.veh_edit_subtitle'))
 @section('client_content')
@@ -14,9 +17,7 @@
     </div>
 @endif
 
-    <h1 class="mb-4">Modifier une Annonce</h1>
-
-    <form action="{{ route('client.annonces.update', $annonce->id) }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ route('client.nadoautoencheres.update', $vehicule->id) }}" method="POST">
         @csrf
         @method('PUT')
 
@@ -24,14 +25,14 @@
         <h4 class="mt-4">{{ __('messages.cannonce.sec_general') }}</h4>
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label>{{ __('messages.cannonce.title') }}</label>
-                <input type="text" name="titre" class="form-control"
-                       value="{{ old('titre', $annonce->titre) }}" required>
+                <label for="titre">{{ __('messages.cannonce.title') }}</label>
+                <input type="text" name="titre" id="titre" class="form-control" maxlength="255"
+                       value="{{ old('titre', $vehicule->titre) }}" required>
             </div>
             <div class="col-md-6 mb-3">
-                <label>{{ __('messages.cannonce.price') }}</label>
-                <input type="number" name="prix" class="form-control"
-                       value="{{ old('prix', $annonce->prix) }}" required>
+                <label for="prix">{{ __('messages.cannonce.price') }}</label>
+                <input type="number" name="prix" id="prix" class="form-control" min="0" step="1"
+                       value="{{ old('prix', $vehicule->prix) }}" required>
             </div>
         </div>
 
@@ -39,12 +40,11 @@
         <h4 class="mt-4">{{ __('messages.cannonce.sec_vehicle') }}</h4>
         <div class="row">
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.marque') }}</label>
+                <label for="brand-select">{{ __('messages.ventemodal.marque') }}</label>
                 <select name="mark" id="brand-select" class="form-control" required>
                     <option value="">{{ __('messages.cannonce.choose_brand') }}</option>
                     @foreach($brands as $brand)
-                        <option value="{{ $brand->id }}"
-                            {{ old('mark', $annonce->mark) == $brand->id ? 'selected' : '' }}>
+                        <option value="{{ $brand->id }}" @selected((string) old('mark', $vehicule->mark) === (string) $brand->id)>
                             {{ $brand->name }}
                         </option>
                     @endforeach
@@ -52,330 +52,171 @@
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.modele') }}</label>
+                <label for="model-select">{{ __('messages.ventemodal.modele') }}</label>
                 <select name="modele" id="model-select" class="form-control" required>
                     <option value="">{{ __('messages.cannonce.select_model') }}</option>
                 </select>
             </div>
 
-          <div class="col-md-4 mb-3">
-    <label for="color">{{ __('messages.cannonce.color') }}</label>
-    <select name="colors" id="color" class="form-control" required>
-        <option value="">{{ __('messages.cannonce.select_color') }}</option>
-        @foreach($colors as $color)
-            <option value="{{ $color->name }}" 
-                {{ old('colors', $annonce->colors) == $color->name ? 'selected' : '' }}>
-                {{ $color->name }}
-            </option>
-        @endforeach
-    </select>
-</div>
-
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.cannonce.km') }}</label>
-                <input type="number" name="km" class="form-control"
-                       value="{{ old('km', $annonce->km) }}" required>
-            </div>
-
-            <div class="col-md-4 mb-3">
-                <label>{{ __('messages.cannonce.cv') }}</label>
-                <input type="number" name="cv" class="form-control"
-                       value="{{ old('cv', $annonce->cv) }}" required>
-            </div>
-
-            <div class="col-md-4 mb-3">
-                <label>{{ __('messages.cannonce.doors') }}</label>
-                <select name="nb_Door" class="form-control" required>
-                    <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="3" {{ old('nb_Door', $annonce->nb_Door) == 3 ? 'selected' : '' }}>{{ __('messages.cannonce.doors_3') }}</option>
-                    <option value="5" {{ old('nb_Door', $annonce->nb_Door) == 5 ? 'selected' : '' }}>{{ __('messages.cannonce.doors_5') }}</option>
+                <label for="color">{{ __('messages.cannonce.color') }}</label>
+                <select name="colors" id="color" class="form-control">
+                    <option value="">{{ __('messages.cannonce.select_color') }}</option>
+                    @foreach($colors as $color)
+                        <option value="{{ $color->name }}" @selected(old('colors', $vehicule->colors) == $color->name)>
+                            {{ $color->name }}
+                        </option>
+                    @endforeach
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.year') }}</label>
-                <select name="year" class="form-control" required>
-                    <option value="">{{ __('messages.cannonce.select_year') }}</option>
-                    @for ($y = date('Y'); $y >= 1990; $y--)
-                        <option value="{{ $y }}"
-                            {{ old('year', $annonce->year) == $y ? 'selected' : '' }}>
-                            {{ $y }}
-                        </option>
+                <label for="km">{{ __('messages.cannonce.km') }}</label>
+                <input type="number" name="km" id="km" class="form-control" min="0" step="1"
+                       value="{{ old('km', $vehicule->km) }}">
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="cv">{{ __('messages.cannonce.cv') }}</label>
+                <select name="cv" id="cv" class="form-control">
+                    <option value="">{{ __('messages.cannonce.select') }}</option>
+                    @for ($i = 2; $i <= 60; $i++)
+                        <option value="{{ $i }}" @selected((string) old('cv', $vehicule->cv) === (string) $i)>{{ $i }}</option>
                     @endfor
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.origin') }}</label>
-                <select name="origine" class="form-control" required>
+                <label for="nb_Door">{{ __('messages.cannonce.doors') }}</label>
+                <select name="nb_Door" id="nb_Door" class="form-control">
                     <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="WW au Maroc" {{ old('origine', $annonce->origine) == "WW au Maroc" ? 'selected' : '' }}>{{ __('messages.ventemodal.origin_ww') }}</option>
-                    <option value="dédouané" {{ old('origine', $annonce->origine) == "dédouané" ? 'selected' : '' }}>{{ __('messages.ventemodal.origin_cleared') }}</option>
+                    @for ($i = 2; $i <= 6; $i++)
+                        <option value="{{ $i }}" @selected((string) old('nb_Door', $vehicule->nb_Door) === (string) $i)>{{ $i }}</option>
+                    @endfor
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.cannonce.first_main') }}</label>
-                <select name="premiere_main" class="form-control" required>
-                    <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="Oui" {{ old('premiere_main', $annonce->premiere_main) == "Oui" ? 'selected' : '' }}>{{ __('messages.nadoae.yes') }}</option>
-                    <option value="Non" {{ old('premiere_main', $annonce->premiere_main) == "Non" ? 'selected' : '' }}>{{ __('messages.nadoae.no') }}</option>
+                <label for="year">{{ __('messages.ventemodal.year') }}</label>
+                <select name="year" id="year" class="form-control">
+                    <option value="">{{ __('messages.cannonce.select_year') }}</option>
+                    @for ($y = now()->year + 1; $y >= 1950; $y--)
+                        <option value="{{ $y }}" @selected((string) old('year', $vehicule->year) === (string) $y)>{{ $y }}</option>
+                    @endfor
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.state') }}</label>
-                <select name="etat" class="form-control" required>
+                <label for="origine">{{ __('messages.ventemodal.origin') }}</label>
+                <select name="origine" id="origine" class="form-control">
                     <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="Neuf" {{ old('etat', $annonce->etat) == "Neuf" ? 'selected' : '' }}>{{ __('messages.ventemodal.state_new') }}</option>
-                    <option value="Très bon état" {{ old('etat', $annonce->etat) == "Très bon état" ? 'selected' : '' }}>{{ __('messages.cannonce.state_tres_bon') }}</option>
-                    <option value="Bon état" {{ old('etat', $annonce->etat) == "Bon état" ? 'selected' : '' }}>{{ __('messages.cannonce.state_bon') }}</option>
-                    <option value="Accidenté" {{ old('etat', $annonce->etat) == "Accidenté" ? 'selected' : '' }}>{{ __('messages.cannonce.state_accidente') }}</option>
+                    @foreach (['dédouané' => __('messages.ventemodal.origin_cleared'), 'WW au Maroc' => __('messages.ventemodal.origin_ww'), 'importé neuf' => 'Importé neuf', 'pas encore dédouané' => 'Pas encore dédouané'] as $val => $label)
+                        <option value="{{ $val }}" @selected(old('origine', $vehicule->origine) === $val)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.fuel') }}</label>
-                <select name="carburant" class="form-control" required>
+                <label for="premiere_main">{{ __('messages.cannonce.first_main') }}</label>
+                <select name="premiere_main" id="premiere_main" class="form-control">
                     <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="diesel" {{ old('carburant', $annonce->carburant) == "diesel" ? 'selected' : '' }}>{{ __('messages.ventemodal.fuel_diesel') }}</option>
-                    <option value="essence" {{ old('carburant', $annonce->carburant) == "essence" ? 'selected' : '' }}>{{ __('messages.ventemodal.fuel_essence') }}</option>
-                    <option value="hybride" {{ old('carburant', $annonce->carburant) == "hybride" ? 'selected' : '' }}>{{ __('messages.ventemodal.fuel_hybrid') }}</option>
-                    <option value="electrique" {{ old('carburant', $annonce->carburant) == "electrique" ? 'selected' : '' }}>{{ __('messages.ventemodal.fuel_electric') }}</option>
+                    <option value="1" @selected((string) old('premiere_main', $vehicule->premiere_main) === '1')>{{ __('messages.nadoae.yes') }}</option>
+                    <option value="0" @selected((string) old('premiere_main', $vehicule->premiere_main) === '0')>{{ __('messages.nadoae.no') }}</option>
                 </select>
             </div>
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.box') }}</label>
-                <select name="box" class="form-control" required>
+                <label for="carburant">{{ __('messages.ventemodal.fuel') }}</label>
+                <select name="carburant" id="carburant" class="form-control">
                     <option value="">{{ __('messages.cannonce.select') }}</option>
-                    <option value="automatique" {{ old('box', $annonce->box) == "automatique" ? 'selected' : '' }}>{{ __('messages.ventemodal.box_auto') }}</option>
-                    <option value="manuelle" {{ old('box', $annonce->box) == "manuelle" ? 'selected' : '' }}>{{ __('messages.ventemodal.box_manual') }}</option>
+                    @foreach (['diesel' => 'fuel_diesel', 'essence' => 'fuel_essence', 'hybride' => 'fuel_hybrid', 'electrique' => 'fuel_electric'] as $val => $key)
+                        <option value="{{ $val }}" @selected(old('carburant', $vehicule->carburant) === $val)>{{ __('messages.ventemodal.'.$key) }}</option>
+                    @endforeach
                 </select>
             </div>
-            <div class="col-md-4 mb-3">
-            
 
             <div class="col-md-4 mb-3">
-                <label>{{ __('messages.ventemodal.city') }}</label>
-                <select name="city" class="form-control" required>
+                <label for="box">{{ __('messages.ventemodal.box') }}</label>
+                <select name="box" id="box" class="form-control">
+                    <option value="">{{ __('messages.cannonce.select') }}</option>
+                    <option value="automatique" @selected(old('box', $vehicule->box) === 'automatique')>{{ __('messages.ventemodal.box_auto') }}</option>
+                    <option value="manuelle" @selected(old('box', $vehicule->box) === 'manuelle')>{{ __('messages.ventemodal.box_manual') }}</option>
+                </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="city">{{ __('messages.ventemodal.city') }}</label>
+                <select name="city" id="city" class="form-control" required>
                     <option value="">{{ __('messages.cannonce.select_city') }}</option>
                     @foreach ($villes as $ville)
-                        <option value="{{ $ville->name }}"
-                            {{ old('city', $annonce->city) == $ville->name ? 'selected' : '' }}>
-                            {{ $ville->name }}
-                        </option>
+                        <option value="{{ $ville->name }}" @selected(old('city', $vehicule->city) == $ville->name)>{{ $ville->name }}</option>
                     @endforeach
                 </select>
             </div>
         </div>
-{{-- SECTION 3 : Options --}}
-<h4 class="mt-4">{{ __('messages.cannonce.options') }}</h4>
 
-<div class="mb-2">
-    <input type="checkbox" id="checkAllOptions" class="form-check-input">
-    <label for="checkAllOptions" class="form-check-label fw-bold text-primary">{{ __('messages.cannonce.select_all') }}</label>
-</div>
-
-<div class="row">
-    @php
-           $equipFr  = trans('messages.equip', [], 'fr');
-           $equipRev = is_array($equipFr) ? array_flip($equipFr) : [];
-           $options = [
-            // Sécurité
-    'airbags' => 'Airbags',
-    'abs' => 'ABS',
-    'esp' => 'ESP',
-    'antipatinage' => 'Antipatinage',
-    'aide_freinage_urgence' => "Aide au freinage d'urgence",
-    'antidemarrage' => "Antidémarrage électronique",
-    'aide_demarrage_cote' => "Aide au démarrage en côte",
-    'selecteur_mode_conduite' => "Sélecteur de mode de conduite",
-    'detection_fatigue' => "Détection de fatigue",
-    'maintien_voie' => "Maintien dans la voie",
-    'detecteur_angle_mort' => "Détecteur d'angle mort",
-    'detecteur_sous_gonflage' => "Détecteur de sous-gonflage",
-    'fermeture_auto' => "Fermeture de portes auto.",
-    'isofix' => "Préparation ISOFIX",
-    'phares_antibrouillard' => "Phares antibrouillard",
-    'alarme' => "Système d’alarme",
-
-    // Confort
-    'climatisation' => 'Climatisation',
-    'start_stop' => 'Start & Stop',
-    'regulateur_vitesse' => 'Régulateur de vitesse',
-    'detecteur_pluie' => 'Détecteur de pluie',
-    'allumage_auto' => 'Allumage auto. des feux',
-    'frein_main_elec' => 'Frein à main électrique',
-    'aide_stationnement' => 'Aide au stationnement',
-    'volant_reglable' => 'Volant réglable',
-    'vitres_elec' => 'Vitres électriques',
-    'retros_elec' => 'Rétros. électriques',
-    'retros_rab_elec' => 'Rétros. rabattables électriques',
-    'coffre_elec' => 'Coffre électrique',
-    'sieges_elec' => 'Sièges électriques',
-    'sieges_mem' => 'Sièges élec. avec mémoire',
-    'banquette_rab' => 'Banquette arrière rabattable 1/3-2/3',
-
-    // Multimédia
-    'ecran_tactile' => 'Écran tactile',
-    'camera_recul' => 'Caméra de recul',
-    'park_assist' => 'Park Assist Auto.',
-    'cockpit_digital' => 'Cockpit digital',
-    'cmd_volant' => 'Commandes au volant',
-    'cmd_vocale' => 'Commandes vocales',
-    'reco_panneaux' => 'Reconnaissance de panneaux',
-    'affichage_tete_haute' => 'Affichage Tête-Haute',
-    'systeme_audio' => 'Système audio',
-    'ordinateur_bord' => 'Ordinateur de bord',
-    'gps' => 'Navigation GPS',
-    'wifi' => 'WiFi à bord',
-    'bluetooth' => 'Bluetooth',
-    'smartphone' => 'Compatibilité smartphone',
-    'carplay_android' => 'Apple CarPlay® & Android Auto®',
-    'chargeur_sans_fil' => 'Chargeur/mobile sans fil',
-
-    // Design
-    'jantes_aluminium' => 'Jantes aluminium',
-    'sellerie' => 'Sellerie Similicuir / Tissu',
-    'volant_cuir' => 'Volant cuir',
-    'follow_me_home' => 'Follow-me home',
-    'lumiere_ambiance' => "Lumière d'ambiance",
-    'feux_jour_led' => 'Feux de jour LED',
-    'phares_led' => 'Phares Full LED',
-    'toit_panoramique' => 'Toit Panoramique ouvrant',
-    'barres_toit' => 'Barres de toit',
-    'vitres_teintees' => 'Vitres sur-teintées',
-        ];
-    @endphp
-
-    @foreach ($options as $field => $label)
-        <div class="col-md-3 mb-2 form-check">
-            <input type="checkbox"
-                   class="form-check-input option-checkbox"
-                   id="{{ $field }}"
-                   name="{{ $field }}"
-                   value="1"
-                   {{ old($field, $annonce->$field) ? 'checked' : '' }}>
-            <label class="form-check-label" for="{{ $field }}">{{ isset($equipRev[$label]) ? __('messages.equip.'.$equipRev[$label]) : $label }}</label>
-        </div>
-    @endforeach
-</div>
-
-       <div class="form-group mt-4">
-    <label for="images">Images</label>
-    <div id="image-uploader" class="dropzone"></div>
-
-   <div class="mt-3 d-flex flex-wrap gap-2">
-    @foreach (['image','imgrleft','imgrtop','imgrmed','imgrbottom','imgrright','imginterior','imgrapport'] as $col)
-        @if(!empty($annonce->$col))
-            <div class="position-relative">
-                <img src="{{ asset('storage/annonces/'.$annonce->$col) }}" width="120" class="rounded border">
-                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 delete-image"
-                        data-field="{{ $col }}">X</button>
+        {{-- SECTION 3 : Équipements (colonnes réelles du véhicule, libellés messages.equip) --}}
+        @if (count($equipments))
+            <h4 class="mt-4">{{ __('messages.cannonce.options') }}</h4>
+            <div class="mb-2">
+                <input type="checkbox" id="checkAllOptions" class="form-check-input">
+                <label for="checkAllOptions" class="form-check-label fw-bold text-primary">{{ __('messages.cannonce.select_all') }}</label>
+            </div>
+            <div class="row">
+                @foreach ($equipments as $field)
+                    <div class="col-md-3 mb-2 form-check">
+                        <input type="checkbox" class="form-check-input option-checkbox"
+                               id="eq_{{ $field }}" name="{{ $field }}" value="1"
+                               @checked(old($field, $vehicule->$field))>
+                        <label class="form-check-label" for="eq_{{ $field }}">{{ __('messages.equip.'.$field) }}</label>
+                    </div>
+                @endforeach
             </div>
         @endif
-    @endforeach
-</div>
-
-</div>
-
-
-{{-- Modal packs --}}
-<div class="modal fade" id="packModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">{{ __('messages.cannonce.choose_pack') }}</h5></div>
-      <div class="modal-body row">
-        @foreach($packs as $pack)
-          <div class="col-md-4">
-            <div class="card p-3 {{ $annonce->pack_id == $pack->id ? 'border-success' : '' }}">
-              <h5>{{ $pack->name }}</h5>
-              <p>{{ $pack->description }}</p>
-              <button type="button" class="btn btn-outline-primary select-pack"
-                      data-id="{{ $pack->id }}">{{ __('messages.cannonce.choose') }}</button>
-            </div>
-          </div>
-        @endforeach
-      </div>
-    </div>
-  </div>
-</div>
 
         <div class="mt-4">
             <button type="submit" class="btn btn-success">{{ __('messages.cannonce.update_btn') }}</button>
-            <a href="{{ route('client.annonces.index') }}" class="btn btn-secondary">{{ __('messages.cannonce.cancel') }}</a>
+            <a href="{{ route('client.dashboard') }}" class="btn btn-secondary">{{ __('messages.cannonce.cancel') }}</a>
         </div>
     </form>
 </div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const brandSelect = document.getElementById('brand-select');
-    const modelSelect = document.getElementById('model-select');
-    const checkAll = document.getElementById('checkAllOptions');
-    const optionCheckboxes = Array.from(document.querySelectorAll('input.option-checkbox'));
+    var brandSelect = document.getElementById('brand-select');
+    var modelSelect = document.getElementById('model-select');
+    var placeholder = @json(__('messages.cannonce.select_model'));
+    var initialModel = @json((string) old('modele', $vehicule->modele));
 
-    function loadModels(brandId, selectedModelId = null) {
-        if (!brandId) {
-            modelSelect.innerHTML = '<option value="">' + @json(__('messages.cannonce.select_model')) + '</option>';
-            return;
-        }
+    function loadModels(brandId, selectedId) {
+        modelSelect.innerHTML = '<option value="">' + placeholder + '</option>';
+        if (!brandId) return;
 
-        modelSelect.innerHTML = '<option value="">Chargement...</option>';
-
-        fetch(`/client/models-by-brand/${brandId}`)
-            .then(response => {
-                if (!response.ok) throw new Error('Network error');
-                return response.json();
-            })
-            .then(data => {
-                modelSelect.innerHTML = '<option value="">' + @json(__('messages.cannonce.select_model')) + '</option>';
-                data.forEach(model => {
-                    const isSelected = selectedModelId && selectedModelId.toString() === model.id.toString();
-                    const opt = document.createElement('option');
-                    opt.value = model.id;
-                    opt.textContent = model.name;
-                    if (isSelected) opt.selected = true;
+        fetch('/client/models-by-brand/' + encodeURIComponent(brandId), { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(function (models) {
+                models.forEach(function (m) {
+                    var opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.name;
+                    if (selectedId && String(selectedId) === String(m.id)) opt.selected = true;
                     modelSelect.appendChild(opt);
                 });
             })
-            .catch(() => {
-                modelSelect.innerHTML = '<option value="">Erreur de chargement</option>';
-            });
+            .catch(function (e) { console.error('Chargement des modèles impossible', e); });
     }
 
-    // Quand la marque change
-    if (brandSelect) {
-        brandSelect.addEventListener('change', function () {
-            loadModels(this.value);
-        });
-    }
+    brandSelect.addEventListener('change', function () { loadModels(this.value, null); });
+    loadModels(brandSelect.value, initialModel);
 
-    // Si on a une ancienne sélection après validation échouée, pré-remplir
-    @if(old('mark'))
-        loadModels("{{ old('mark') }}", "{{ old('modele') }}");
-    @endif
-
-    // Tout sélectionner / désélectionner
-    function updateMasterCheckbox() {
-        if (!checkAll) return;
-        const allChecked = optionCheckboxes.every(cb => cb.checked);
-        checkAll.checked = allChecked;
-    }
-
+    var checkAll = document.getElementById('checkAllOptions');
     if (checkAll) {
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('input.option-checkbox'));
+        checkAll.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
         checkAll.addEventListener('change', function () {
-            optionCheckboxes.forEach(cb => cb.checked = this.checked);
+            boxes.forEach(function (b) { b.checked = checkAll.checked; });
         });
     }
-
-    optionCheckboxes.forEach(cb => {
-        cb.addEventListener('change', updateMasterCheckbox);
-    });
-
-    // initialisation de l'état du master
-    updateMasterCheckbox();
 });
 </script>
-{{-- garde tes scripts JS identiques à create --}}
 @endsection
