@@ -5,6 +5,7 @@ use App\Http\Controllers\Client\Auth\LoginController as ClientAuthController;
 use App\Http\Controllers\Client\Auth\LogoutController;
 use App\Http\Controllers\Client\ClientDashboardController;
 use App\Http\Controllers\Client\ClientAnnonceController;
+use App\Http\Controllers\Client\ClientNadoAutoEncheresBidController;
 use App\Http\Controllers\Client\EquipeController;
 use App\Http\Controllers\Admin\Auth\AuthenticatedSessionController;
 
@@ -22,7 +23,6 @@ use App\Http\Controllers\AccessoiresController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{
     PlanController,
-    SellController,
     FavoriteController,
     ContactController,
     ServicesController,
@@ -77,11 +77,9 @@ Route::get('/locale/{locale}', function (string $locale) {
     return redirect()->back(fallback: '/');
 })->name('locale.switch');
 
-Route::get('/admin/annonces/approval', [AnnoncesController::class, 'approval'])->name('admin.annonces.approval');
 Route::get('/admin/annonces/showAnnonce/{id}', [AnnoncesController::class, 'showAnnonce'])
     ->middleware(['auth:admin', 'module.access'])
     ->name('admin.annonces.showAnnonce');
-Route::get('/', [FrontController::class, 'index']);
 Route::get('/articles/{slug}', [FrontController::class, 'articleShow'])
     ->name('articles.show');
 Route::get('/articles', [FrontController::class, 'articlesList'])
@@ -96,16 +94,23 @@ Route::middleware(['auth:client'])->group(function () {
 });
 
 // Client Auth Routes
-Route::get('/client/login', [ClientAuthController::class, 'showLoginForm'])->name('client.login');
+// guest:client : un client déjà connecté est renvoyé vers son espace.
+Route::get('/client/login', [ClientAuthController::class, 'showLoginForm'])
+     ->middleware('guest:client')
+     ->name('client.login');
 Route::post('/client/login', [ClientAuthController::class, 'login'])
-     ->middleware('throttle:10,1') // max 10 tentatives/minute/IP (anti brute-force)
+     ->middleware(['guest:client', 'throttle:10,1']) // max 10 tentatives/minute/IP (anti brute-force)
      ->name('client.login.submit');
 
 // nadoautoenchere login (end any existing client session first)
 // (moved below near nadoautoenchere routes)
 
-Route::get('/client/register', [RegisterController::class, 'showRegistrationForm'])->name('client.register');
-Route::post('/client/register', [RegisterController::class, 'register'])->name('client.register.submit');
+Route::get('/client/register', [RegisterController::class, 'showRegistrationForm'])
+     ->middleware('guest:client')
+     ->name('client.register');
+Route::post('/client/register', [RegisterController::class, 'register'])
+     ->middleware('guest:client')
+     ->name('client.register.submit');
 Route::post('/client/register/phone', [RegisterController::class, 'registerWithPhone'])->name('client.register.phone');
 
 // Email verification — same model as password reset: signed link emailed to the client.
@@ -150,8 +155,10 @@ Route::middleware(['auth:client'])->prefix('client')->name('client.')->group(fun
     // Fidelity refill (one-shot when the balance hits 0) — see TokenService::grantLoyaltyBonus.
     Route::post('/tokens/loyalty-bonus', [\App\Http\Controllers\Client\TokenController::class, 'claimLoyaltyBonus'])
         ->middleware('throttle:5,60')->name('tokens.loyalty');
-    Route::resource('equipe', \App\Http\Controllers\Client\EquipeController::class);
-    Route::resource('nadoautoencheresbid', \App\Http\Controllers\Client\ClientNadoAutoEncheresBidController::class);
+    Route::resource('equipe', \App\Http\Controllers\Client\EquipeController::class)
+        ->only(['index', 'create', 'store', 'destroy']);
+    Route::resource('nadoautoencheresbid', \App\Http\Controllers\Client\ClientNadoAutoEncheresBidController::class)
+        ->only(['index', 'show', 'destroy']);
 
     Route::put('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/', [FrontController::class, 'index'])->name('home');
@@ -236,7 +243,7 @@ Route::middleware(['flotte.enchere'])->group(function () {
     Route::get('/client/filter-categories', [App\Http\Controllers\NadoAutoEnchereController::class, 'filterCategories'])
         ->name('nadoautoenchere.filterCategories');
 
-    Route::get('/nadoautoenchere', [NadoAutoEnchereController::class, 'index'])->name('nadoautoenchere.index');
+    // (GET /nadoautoenchere — liste — est publique : voir plus bas.)
     // Favori d'enchère (toggle). Doit précéder la route générique {id}.
     Route::post('/nadoautoenchere/{id}/favorite', [NadoAutoEnchereController::class, 'favorite'])
         ->whereNumber('id')->name('nadoautoenchere.favorite');
@@ -252,25 +259,24 @@ Route::middleware(['flotte.enchere'])->group(function () {
 });
 
 Route::get('/', [FrontController::class, 'index'])->name('index');
-Route::resource('/vendre', SellController::class);
 Route::resource('/contactez-nous', ContactController::class);
 Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
 // Show index.blade.php (with the two boxes and button)
 // Page d’intro (juste le bouton)
 Route::get('/reprise', [App\Http\Controllers\RepriseController::class, 'index'])->name('reprise.index');
-Route::get('/reprise/{id}', [App\Http\Controllers\RepriseController::class, 'destroy'])->name('reprise.destroy');
+// Soumission du formulaire reprise (route('reprise.store')).
+Route::post('/reprise', [App\Http\Controllers\RepriseController::class, 'store'])->name('reprise.store');
 
-Route::get('/reprise/store', [App\Http\Controllers\RepriseController::class, 'store'])->name('reprise.reprise');
-
-Route::get('/get-models', [App\Http\Controllers\RepriseController::class, 'getModels'])->name('get.models');
-
-// Public
-Route::get('/nadoautoenchere', [NadoAutoEnchereController::class, 'publicIndex'])->name('nadoautoenchere.index');
+// Liste des enchères : PUBLIQUE (vitrine). La fiche, les offres et le reste
+// de l'espace restent derrière flotte.enchere (groupe ci-dessus).
+Route::get('/nadoautoenchere', [NadoAutoEnchereController::class, 'index'])->name('nadoautoenchere.index');
 // Route::get('/nadoautoenchere/{id}', [NadoAutoEnchereController::class, 'show'])->name('nadoautoenchere.show');
 
 // Page du formulaire (avec les données)
 //  Route::get('/reprise/formulaire', [App\Http\Controllers\RepriseController::class, 'form'])->name('reprise.form'); 
 Route::get('/reprises/formulaire', [App\Http\Controllers\RepriseController::class, 'form'])->name('reprise.form');
+// Ancienne URL encore liée (FAQ du bot homepage) — tombait sur une page blanche.
+Route::redirect('/reprise/formulaire', '/reprises/formulaire', 301);
 
 
 
@@ -347,30 +353,22 @@ Route::get('/annonces/{id}', function ($id) {
 
 Route::resource('/services', ServicesController::class);
 Route::resource('/financement', FinancementController::class);
-Route::resource('/reprise', RepriseController::class);
-Route::resource('/nadoautoenchere', NadoAutoEnchereController::class);
-
-Route::resource('/vente', VenteController::class);
+// /reprise, /vente et /nadoautoenchere : routes explicites plus haut. Ne pas
+// remettre de Route::resource() ici : elles écrasaient ces routes (ex.
+// route('vente.store') pointait vers POST /vente SANS auth:client).
 
 Route::resource('/comparison', ComparisonController::class);
-Route::resource('annonce', SellController::class)->middleware('auth');
 
 Route::get('/achat/voiture/{marque}_{modele}_{id}.html', [BuyController::class, 'show'])->name('achat.detail');
 //Route::get('/achat/incrementviews/{id}', [AchatController::class, 'incrementViews'])->name('achat.incrementviews');
 
 Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
 
-Route::post('/annonces/{id}/proposer-prix', [AnnoncesController::class, 'proposerPrix'])->name('annonces.proposerPrix')->middleware('auth:client');;
-Route::post('/nadoautoenchere/{id}/proposer-prix', [NadoAutoEnchereController::class, 'proposerPrix'])->name('nadoautoenchere.proposerPrix');
+Route::post('/annonces/{id}/proposer-prix', [AnnoncesController::class, 'proposerPrix'])->name('annonces.proposerPrix')->middleware('auth:client');
+// nadoautoenchere/{id}/proposer-prix : défini UNIQUEMENT dans le groupe
+// flotte.enchere (une copie sans middleware ici laissait enchérir n'importe
+// quel client connecté, même non validé).
 
-
-Route::middleware(['auth'])->group(function () {
-    Route::get('/client/profile', [ProfileController::class, 'index'])->name('client.profile');
-});
-// User Profile
-Route::middleware(['auth'])->group(function () {
-    Route::get('/profil', [ProfileController::class, 'index'])->name('profile');
-});
 Route::middleware('auth:client')->group(function () {
     Route::post('/annonce/{id}/favorite', [FavoriteController::class, 'toggle'])->name('favorite.toggle');
 
@@ -389,20 +387,13 @@ Route::get('/admin/autoenchere/nav', function () {
     return view('admin.layouts.autoenchere_navigation');
 })->middleware('auth:admin')->name('admin.autoenchere.nav');
 
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin/clients/approval', [ClientApprovalController::class, 'index'])->name('admin.clients.approval');
-    Route::patch('/admin/clients/{id}/update-type', [ClientController::class, 'updateType'])
-        ->name('admin.clients.updateType');
-
-    Route::post('/admin/clients/approve/{id}', [ClientApprovalController::class, 'approve'])->name('admin.clients.approve');
-
-    Route::get('/admin/clients/{id}', [ClientController::class, 'show'])->whereNumber('id')->name('admin.clients.show');
-    Route::delete('/admin/clients/{id}', [ClientController::class, 'destroy'])->whereNumber('id')->name('admin.clients.destroy');
-});
-
-
-
-Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
+// Changement de type d'un client (fiche admin client, AJAX). L'ancien groupe
+// ['auth', 'admin'] référençait un alias de middleware inexistant (500) ;
+// les autres routes de ce groupe existent déjà dans le groupe admin.
+Route::patch('/admin/clients/{id}/update-type', [ClientController::class, 'updateType'])
+    ->middleware(['auth:admin', 'module.access'])
+    ->whereNumber('id')
+    ->name('admin.clients.updateType');
 
 // Admin Routes
 // 🟢 Admin Auth Routes
@@ -419,11 +410,9 @@ Route::middleware(['auth:admin', 'module.access'])->group(function () {
     Route::delete('/admin/estimations/{id}', [App\Http\Controllers\Admin\EstimationController::class, 'destroy'])
         ->name('admin.estimations.destroy');
 
-    Route::get('/admin/users', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('users.index');
     Route::get('/ventes', [VenteController::class, 'index'])->name('ventes.index');
     Route::get('/reprises', [RepriseVenteController::class, 'index'])->name('reprises.index');
     Route::get('/finances', [FinanceController::class, 'index'])->name('finances.index');
-    Route::get('/FinancementSettings/edit', [FinancementSettingsController::class, 'edit'])->name('FinancementSettings.edit');
     Route::put('/FinancementSettings', [FinancementSettingsController::class, 'update'])->name('FinancementSettings.update');
     Route::get('/FinancementSettings', [FinancementSettingsController::class, 'index'])->name('FinancementSettings.index');
     Route::delete('/reprises/{id}', [RepriseVenteController::class, 'destroy'])->name('reprises.destroy');
@@ -521,7 +510,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('argus/refresh-now', [\App\Http\Controllers\Admin\ArgusAdminController::class, 'refresh'])->name('argus.refresh');
 
     Route::resource('ville', VilleController::class); // <-- this line
-    Route::resource('entretiens', EntretienController::class); // <-- this line
+    Route::resource('entretiens', EntretienController::class)->except(['show']); // pas de méthode show
     Route::get('/FinancementSettings', [FinancementSettingsController::class, 'index'])->name('FinancementSettings.index');
     Route::put('/FinancementSettings', [FinancementSettingsController::class, 'update'])->name('FinancementSettings.update');
     // Doit précéder la resource : résolution AJAX d'un lien Google Maps (admin form)
@@ -545,12 +534,12 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         ->whereNumber('id')->name('nadoautoenchere.sellRequests.status');
     Route::delete('nadoautoenchere-sell-requests/{id}', [\App\Http\Controllers\Admin\AdminNadoAutoEnchereController::class, 'sellRequestDestroy'])
         ->whereNumber('id')->name('nadoautoenchere.sellRequests.destroy');
-    Route::resource('nadoautoenchere', \App\Http\Controllers\Admin\AdminNadoAutoEnchereController::class);
+    Route::resource('nadoautoenchere', \App\Http\Controllers\Admin\AdminNadoAutoEnchereController::class)->except(['show']);
 
     Route::resource('videoads', VideoAdsController::class); // <-- this line
     Route::resource('imgslider', ImgSlideController::class); // <-- this line
     Route::post('songs/settings', [SongController::class, 'updateSettings'])->name('songs.settings'); // réglages Nado Radio
-    Route::resource('songs', SongController::class); // Nado Radio catalogue
+    Route::resource('songs', SongController::class)->except(['show']); // Nado Radio catalogue
     Route::get('export/{module}', [ExportController::class, 'export'])->name('export'); // export Excel générique
     Route::resource('models', ModelsController::class); // <-- this line
     Route::resource('avistext', AvisTextController::class); // <-- this line
@@ -564,23 +553,18 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('publications/', [PublicationController::class, 'store'])->name('publications.store');
     Route::get('publications/{publication}/edit', [PublicationController::class, 'edit'])->name('publications.edit');
 
-    Route::get('colors/edit', [ColorController::class, 'edit'])->name('colors.edit');
     Route::put('publications/{publication}', [PublicationController::class, 'update'])->name('publications.update');
     Route::delete('publications/{publication}', [PublicationController::class, 'destroy'])->name('publications.destroy');
     Route::post('publications/reorder', [PublicationController::class, 'reorder'])->name('publications.reorder');
     Route::resource('autoenchere', AutoEnchereController::class);
-    Route::resource('nadoautoencherebid', NadoAutoEnchereBidController::class);
+    Route::resource('nadoautoencherebid', NadoAutoEnchereBidController::class)->only(['index', 'show', 'destroy']);
 
-    Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
     // Clients Auto Enchère (type flotte&enchere) — liste dédiée côté enchère.
     Route::get('enchere-clients', [ClientController::class, 'encheresClients'])->name('nadoautoenchere.clients');
     Route::post('enchere-clients/{id}/approve', [ClientController::class, 'approveEnchere'])->name('nadoautoenchere.clients.approve');
-    Route::get('clients/create', [ClientController::class, 'create'])->name('clients.create');
-    Route::get('clients/store', [ClientController::class, 'store'])->name('clients.store');
     Route::resource('clients', \App\Http\Controllers\Admin\ClientController::class)->except(['edit', 'update']);
 
     Route::get('entretiens/create/{annonce}', [EntretienController::class, 'create'])->name('entretiens.create');
-    Route::get('entretiens', [\App\Http\Controllers\Admin\EntretienController::class, 'index'])->name('entretiens.index');
     Route::get('/clients/{id}', [ClientController::class, 'show'])->whereNumber('id')->name('clients.show');
     Route::get('annonces/approval', [AnnoncesController::class, 'approval'])->name('annonces.approval');
     Route::patch('annonces/{id}/approve', [AnnoncesController::class, 'approve'])->name('annonces.approve');
@@ -605,32 +589,22 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
 
     // all your admin resources go here:
-    Route::post('/annonces/{id}/verify', [AnnoncesController::class, 'verify'])->name('annonces.verify');
-    Route::resource('annonces', AnnoncesController::class);
+    // (annonces, avis-vd, models, offres : resources déjà déclarées plus haut.)
     Route::resource('avis-text', AvisTextController::class);
-    Route::resource('avis-vd', AvisVdController::class);
     Route::resource('brands', BrandsController::class);
     Route::post('stories/{id}/pin', [StoriesController::class, 'pin'])->name('stories.pin');
-    Route::resource('stories', StoriesController::class);
+    Route::resource('stories', StoriesController::class)->except(['show']);
     Route::resource('social-posts', SocialPostController::class)->except(['show']);
     Route::resource('colors', ColorController::class);
     Route::resource('finances', FinanceController::class);
     // Route::resource('FinancementSettings', FinancementSettingsController::class);
 
     Route::resource('img-slides', ImgSlideController::class);
-    Route::resource('models', ModelsController::class);
-    Route::resource('offres', OffreController::class);
     Route::resource('reprises', RepriseVenteController::class);
     Route::resource('users', UserController::class);
     Route::resource('ventes', VenteAdminController::class);
     Route::resource('video-ads', VideoAdsController::class);
     Route::resource('villes', VilleController::class);
-    Route::get('/admin/users', [UserController::class, 'index'])->name('users.index');
-
-    Route::get('/clients/{id}/verify', [ClientController::class, 'verify'])
-        ->name('clients.verify');
-    Route::get('client-approvals', [ClientApprovalController::class, 'index'])->name('client.approvals');
-    Route::post('client-approve/{id}', [ClientApprovalController::class, 'approve'])->name('client.approve');
 
     // Discussions
     Route::get('discussions', [\App\Http\Controllers\Admin\DiscussionController::class, 'index'])->name('discussions.index');

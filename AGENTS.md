@@ -31,7 +31,7 @@ Admin area under `auth:admin` + `role:admin` (Spatie). Two client/admin auth gua
 - **Composer**: `php C:\composer\composer.phar …`. **`composer dump-autoload` HANGS** (slow `package:discover`) — avoid it. New classes in existing PSR-4 namespaces (e.g. `App\Services\…`) autoload WITHOUT a dump.
 - **MySQL (local)**: `root` / no password, DB `autoench_base` (`C:\xampp2\mysql\bin\mysql.exe`). **But `.env` holds PRODUCTION DB creds.** To run DB commands locally: back up `.env`, swap `DB_USERNAME=root` / `DB_PASSWORD=` (empty), run, then **restore `.env`** and `php artisan config:clear`. (PowerShell `$env:DB_PASSWORD=""` unsets the var, so inline overrides don't work — edit `.env`.)
 - **Migrations**: the local DB was imported from a SQL dump, so the `migrations` table is **out of sync** — a blanket `php artisan migrate` fails ("table already exists"). Run NEW migrations individually: `php artisan migrate --path=database/migrations/<file>.php --force`.
-- **`php artisan route:list` is BROKEN** project-wide (an unimported controller reference). Check routes via `app('router')->has('name')` in tinker instead.
+- **`php artisan route:list` works** (it used to crash on unimported/missing controllers). Keep every controller in routes imported or fully-qualified, and never point a route at a class/method that doesn't exist.
 - **Lint before committing**: `php -l path/to/file.php`.
 
 ### Production (cPanel / LiteSpeed, user `autoench`, server `eude19`)
@@ -125,7 +125,8 @@ Stored like `+212 6…`. Use `<input type="tel">` (NOT `type="number"`, which re
 - **Open Graph / share previews** (detail page): `og:image` must be the real main photo (compute from `images[0]` or first `media`), absolute URL; WhatsApp/Facebook cache the preview (use the FB Sharing Debugger to refresh).
 - **Classifier guardrails**: avoid commits/changes that look like weakening security (POST→GET on mutations) or leaking secrets (hardcoded API keys in config) — use env vars and keep CSRF.
 - **New migrations**: use the project's dated filename style; guard with `Schema::hasColumn` for idempotency.
-- **Admin route auth**: every admin route needs `auth:admin` (route or group). `module.access` now redirects guests to `admin.login`, but don't rely on it alone. Watch for admin controllers reused by public routes (e.g. `/annonces/{id}` used to serve the admin preview publicly — now a 301 to `achat.detail`). Laravel: a later route with the same method+URI silently overrides an earlier one.
+- **Admin route auth**: every admin route needs `auth:admin` (route or group). `module.access` now redirects guests to `admin.login`, but don't rely on it alone. Watch for admin controllers reused by public routes (e.g. `/annonces/{id}` used to serve the admin preview publicly — now a 301 to `achat.detail`). Laravel: a later route with the same method+URI silently overrides an earlier one (middleware included).
+- **Route files**: `routes/web.php` then `routes/client.php` (loaded LAST). `client.php` holds only routes that exist nowhere else — never redeclare a web.php route there (it used to override the login throttle and put client actions under `guest:client`). Don't add `Route::resource()` for controllers that only implement a few methods; use `->only([...])`. Auction bidding (`nadoautoenchere/{id}/proposer-prix`) must stay inside the `flotte.enchere` group.
 - **Never commit data**: DB dumps, lead lists, archives and `old_version/` are git-ignored. Keep them out of the repo.
 
 ---

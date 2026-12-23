@@ -1823,6 +1823,10 @@ function vmSubmitVente(packId) {
                 alert(VM_I18N.filesTooBig);
             } else if (res.status === 419) {
                 alert(VM_I18N.sessionExpired);
+            } else if (res.status === 401) {
+                // Session client expirée : reconnexion puis retour au modal.
+                alert(VM_I18N.sessionExpired);
+                window.location.href = "{{ route('client.login') }}?redirect=" + encodeURIComponent(window.location.href + (window.location.href.includes('?') ? '&' : '?') + 'open_modal=1');
             } else {
                 // Log the server's detail (message / exception) for debugging
                 console.error('Vente submit failed', res.status, res.data);
