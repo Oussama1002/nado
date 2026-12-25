@@ -43,7 +43,19 @@ class ClientNadoAutoEncheresBidController extends Controller
 
     public function destroy($id)
 {
-    $bid = NadoAutoEncheresBid::findOrFail($id);
+    // Only the bidder can withdraw THEIR OWN offer (any client used to be able
+    // to delete any bid by id).
+    $bid = NadoAutoEncheresBid::with('enchere')
+        ->where('id', $id)
+        ->where('client_id', Auth::guard('client')->id())
+        ->firstOrFail();
+
+    // Competitive auctions (live / ended…) keep their bid history intact:
+    // removing a bid would desync current_price and the winner.
+    if ($bid->enchere && $bid->enchere->status) {
+        return back()->with('error', "Impossible de retirer une offre sur une enchère compétitive.");
+    }
+
     $bid->delete();
 
     return redirect()->route('client.nadoautoencheresbid.index')

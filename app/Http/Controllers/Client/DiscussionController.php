@@ -166,8 +166,11 @@ class DiscussionController extends Controller
             ]);
 
             $file = $request->file('audio');
+            // Audio extensions only: the file lands on the PUBLIC disk, so a
+            // client-chosen extension (.php, .html…) must never be kept.
+            $allowed = ['webm', 'ogg', 'oga', 'mp4', 'm4a', 'mp3', 'wav', 'aac'];
             $ext  = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'webm');
-            if ($ext === 'bin' || $ext === '') {
+            if (! in_array($ext, $allowed, true)) {
                 $mime = $file->getMimeType();
                 $ext  = match (true) {
                     str_contains($mime, 'webm') => 'webm',

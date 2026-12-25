@@ -216,7 +216,12 @@ if ($request->hasFile('video')) {
     $images = [];
 
 if (!empty($uploaded)) {
-    foreach ($uploaded as $filename) {
+    foreach ((array) $uploaded as $filename) {
+        // Only names produced by uploadTemp() — never a path (blocks ../ traversal).
+        $filename = basename((string) $filename);
+        if (! preg_match('/^[A-Za-z0-9]+\.(jpe?g|png|webp|gif)$/i', $filename)) {
+            continue;
+        }
         $tempPath = "temp/{$filename}";
         if (Storage::disk('public')->exists($tempPath)) {
             $finalPath = "ads/{$filename}";
@@ -307,7 +312,9 @@ $annonce = Annonces::create(array_merge($ads, [
 
         $media = new Media;
         $image = $imagefile;
-        $name = Str::slug($title, '-').'-'.rand(100000, 999999).'.'.$image->getClientOriginalExtension();
+        $ext  = strtolower((string) $image->guessExtension());
+        $ext  = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true) ? $ext : 'jpg';
+        $name = Str::slug($title, '-').'-'.rand(100000, 999999).'.'.$ext;
         $manager = new ImageManager(new Driver);
         $img = $manager->read($image);
         $img->save(storage_path('app/public/ads/'.$name));
@@ -319,8 +326,17 @@ $annonce = Annonces::create(array_merge($ads, [
 public function uploadTemp(Request $request)
 {
     if ($request->hasFile('file')) {
+        // Images only, and the extension comes from the real file content,
+        // never from the client (an uploaded .php would be served publicly).
+        $request->validate([
+            'file' => 'required|file|image|mimes:jpg,jpeg,png,webp,gif|max:8192',
+        ]);
         $file = $request->file('file');
-        $filename = uniqid() . '.' . $file->getClientOriginalExtension();
+        $ext  = strtolower((string) $file->guessExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            return response()->json(['error' => 'Format non autorisé'], 422);
+        }
+        $filename = uniqid() . '.' . $ext;
         // Save to temp folder inside public disk
         $path = $file->storeAs('temp', $filename, 'public');
         return response()->json(['filename' => $filename, 'path' => $path]);
@@ -343,7 +359,10 @@ public function uploadTemp(Request $request)
      */
   public function edit($id)
 {
-    $annonce = Annonces::findOrFail($id);
+    // Only the owner (annonces are linked to clients by phone) can edit
+    $annonce = Annonces::where('id', $id)
+        ->where('phone', Auth::guard('client')->user()->phone)
+        ->firstOrFail();
     $brands = Brand::all();
     $models = Modele::all();
     $packs = Pack::all();
@@ -366,15 +385,20 @@ public function uploadTemp(Request $request)
      */
 public function update(Request $request, $id)
 {
-    $annonce = Annonces::findOrFail($id);
+    // Only the owner (annonces are linked to clients by phone) can update
+    $annonce = Annonces::where('id', $id)
+        ->where('phone', Auth::guard('client')->user()->phone)
+        ->firstOrFail();
 
-    $request->validate([
+    $imgFields = ['image','imgrleft','imgrtop','imgrmed','imgrbottom','imgrright','imginterior'];
+
+    $request->validate(array_merge([
         'titre' => 'required|string|max:255',
         'prix' => 'required|numeric',
         'pack_id' => 'required|exists:packs,id',
         'mark' => 'required|exists:brands,id',
         'modele' => 'required',
-    ]);
+    ], array_fill_keys($imgFields, 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120')));
 
     $brand = Brand::find($request->mark);
     $modele = Modele::find($request->modele);
@@ -383,9 +407,9 @@ public function update(Request $request, $id)
     $modeleName = $modele?->name ?? $request->modele;
   // Take only the fields you want to update
     $data = $request->only([
-        'titre','prix','pack_id','year','km','carburant','box','etat','nb_Door','city','cv','origine','premiere_main','colors'
+        'titre','prix','pack_id','year','km','carburant','box','etat','nb_Door','city','cv','origine','premiere_main','colors','matricule'
     ]);
-    $data = $request->all();
+    // (No $request->all(): it let a client overwrite phone/verified/featured…)
     $data['active'] = 0;
 
     $data['mark'] = $brandName;
@@ -394,10 +418,11 @@ $annonce->pack_id = $request->pack_id;
 $annonce->save();
 
     // Upload images only if new files are provided
-    foreach (['image','imgrleft','imgrtop','imgrmed','imgrbottom','imgrright','imginterior'] as $imgField) {
+    foreach ($imgFields as $imgField) {
         if ($request->hasFile($imgField)) {
             $file = $request->file($imgField);
-            $filename = time().'_'.$file->getClientOriginalName();
+            // Server-side name + extension from content (validated as image above)
+            $filename = time().'_'.Str::random(10).'.'.($file->guessExtension() ?: 'jpg');
             $file->storeAs('public/ads', $filename);
             $data[$imgField] = $filename;
         } else {

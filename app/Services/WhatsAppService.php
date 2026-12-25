@@ -578,9 +578,11 @@ class WhatsAppService
         $appSecret = settings('whatsapp.webhook_app_secret') ?: config('services.whatsapp.webhook_app_secret');
 
         if (! $appSecret) {
-            // No secret configured — accept but log (first-run bootstrap).
-            Log::info('WhatsApp webhook: no app secret configured, skipping signature check');
-            return true;
+            // Fail CLOSED: without the Meta App Secret we cannot tell Meta's
+            // calls from forged ones (the route is public + CSRF-exempt).
+            // Configure it in Admin → Intégrations (or WHATSAPP_WEBHOOK_APP_SECRET).
+            Log::error('WhatsApp webhook: no app secret configured — request rejected. Set it in Admin → Intégrations.');
+            return false;
         }
 
         if (! $signatureHeader || ! str_starts_with($signatureHeader, 'sha256=')) {
