@@ -16,8 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Le module est déduit du NOM de la route (ex. "admin.clients.index" → clients),
  * donc le même middleware marche appliqué à un groupe de routes ou dans le
- * __construct d'un contrôleur. Une route non mappée est autorisée (dashboard,
- * profil, uploads…) ; les exports restent réservés aux admins.
+ * __construct d'un contrôleur. Une route non mappée est RÉSERVÉE AUX ADMINS
+ * (fail closed), sauf les segments de OPEN (dashboard, login, logout) ; les
+ * exports restent réservés aux admins.
  */
 class ModuleAccess
 {
@@ -62,10 +63,26 @@ class ModuleAccess
         'discussions'         => 'discussions',
         'users'               => 'users',
         'settings'            => 'settings',
+        // Slugs alternatifs des resources (déclarées deux fois dans web.php)
+        'avis-text'           => 'contenu',
+        'img-slides'          => 'contenu',
+        'video-ads'           => 'publicite',
+        // Modules qui n'étaient rattachés à rien (donc ouverts à tout member)
+        'demandeexperts'      => 'demandes',
+        'argus'               => 'settings',   // ops : flush cache / refresh
+        'integrations'        => 'settings',   // identifiants Meta / WhatsApp
+        'whatsapp'            => 'whatsapp',   // inbox, diffusions, pros, templates
     ];
 
     /** Segments toujours réservés aux admins (jamais accordables à un member). */
     private const ADMIN_ONLY = ['export'];
+
+    /**
+     * Segments ouverts à tout utilisateur admin connecté (member compris).
+     * Tout segment ABSENT de MAP et de cette liste est réservé aux admins :
+     * une nouvelle route d'admin est donc fermée aux members par défaut.
+     */
+    private const OPEN = ['dashboard', 'login', 'logout'];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -167,14 +184,29 @@ class ModuleAccess
         }
 
         // "admin.clients.index" → ["admin","clients","index"] ; on prend le
-        // 1er segment significatif (après un éventuel "admin.").
-        $parts   = explode('.', $name);
-        $segment = strtolower($parts[0] === 'admin' && isset($parts[1]) ? $parts[1] : $parts[0]);
+        // 1er segment significatif (après le(s) préfixe(s) "admin." — certains
+        // noms sont doublés, ex. "admin.admin.clients.toggleUnlimited").
+        $parts = explode('.', strtolower($name));
+        while (count($parts) > 1 && $parts[0] === 'admin') {
+            array_shift($parts);
+        }
+        $segment = $parts[0];
 
         if (in_array($segment, self::ADMIN_ONLY, true)) {
             return '__admin_only__';
         }
 
-        return self::MAP[$segment] ?? null;
+        // Fiche véhicule / stock DMS : module dédié « dms » (pas « annonces »).
+        if ($segment === 'annonces' && in_array($parts[1] ?? '', ['fiche', 'stock'], true)) {
+            return 'dms';
+        }
+
+        if (isset(self::MAP[$segment])) {
+            return self::MAP[$segment];
+        }
+
+        // Non mappé : ouvert seulement s'il est explicitement listé, sinon
+        // réservé aux admins (fail closed).
+        return in_array($segment, self::OPEN, true) ? null : '__admin_only__';
     }
 }

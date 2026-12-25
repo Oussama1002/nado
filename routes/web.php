@@ -385,7 +385,7 @@ Route::middleware('auth')->get('/annonce', function () {
 })->name('dashboard');
 Route::get('/admin/autoenchere/nav', function () {
     return view('admin.layouts.autoenchere_navigation');
-})->middleware('auth:admin')->name('admin.autoenchere.nav');
+})->middleware(['auth:admin', 'module.access'])->name('admin.autoenchere.nav');
 
 // Changement de type d'un client (fiche admin client, AJAX). L'ancien groupe
 // ['auth', 'admin'] référençait un alias de middleware inexistant (500) ;
@@ -448,7 +448,9 @@ Route::get('/achat/models-by-brand/{brandId}', [BuyController::class, 'getModels
 Route::resource('/achat', BuyController::class);
 
 // 🟢 Admin Protected Routes
-Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function () {
+// module.access : un « member » ne voit que les modules qui lui sont accordés
+// (cf. App\Http\Middleware\ModuleAccess — non mappé = réservé aux admins).
+Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'module.access'])->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     // Blog articles management

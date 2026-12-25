@@ -34,6 +34,7 @@ class UserController extends Controller
         'contenu'     => 'Contenu & médias (articles, stories, sliders, radio…)',
         'publicite'   => 'Publicité',
         'discussions' => 'Discussions',
+        'whatsapp'    => 'WhatsApp (inbox, diffusions, pros, templates)',
         'users'       => 'Utilisateurs (admin)',
         'settings'    => 'Réglages',
     ];

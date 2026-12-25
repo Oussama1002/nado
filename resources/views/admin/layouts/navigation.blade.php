@@ -118,7 +118,7 @@
                     @endif
 
                     {{-- WhatsApp Inbox --}}
-                    @if(feature_on('argus.enabled'))
+                    @if(feature_on('argus.enabled') && admin_can('settings'))
                     <li @class(['sidebar-item', 'active' => str_starts_with((string) $current_route, 'admin.argus.')])>
                         <a href="{{ route('admin.argus.index') }}" class='sidebar-link'>
                             <i class="bi bi-graph-up-arrow text-primary"></i>
@@ -128,6 +128,7 @@
                     @endif
 
                     @if(feature_on('whatsapp.enabled'))
+                    @if(admin_can('whatsapp'))
                     @php
                         $waUnread = \App\Models\WhatsAppConversation::sum('unread_count');
                     @endphp
@@ -155,12 +156,15 @@
                             </li>
                         </ul>
                     </li>
+                    @endif
+                    @if(admin_can('settings'))
                     <li @class(['sidebar-item', 'active' => str_contains($current_route , "integrations.")])>
                         <a href="{{ route('admin.integrations.index') }}" class='sidebar-link'>
                             <i class="bi bi-plug-fill"></i>
                             <span>Intégrations</span>
                         </a>
                     </li>
+                    @endif
                     @endif
 
                     {{-- Clients --}}
@@ -531,6 +535,7 @@
     @endif
 
     {{-- Demandes expert (popup "Expert NADO" + contact) --}}
+    @if(admin_can('demandes'))
     @php
         $expertNew = \Illuminate\Support\Facades\Schema::hasTable('demande_experts')
             ? \App\Models\DemandeExpert::where('status', 'new')->count()
@@ -546,6 +551,7 @@
             </span>
         </a>
     </li>
+    @endif
 
     {{-- Blog / Articles --}}
     @if(admin_can('contenu'))
