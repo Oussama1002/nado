@@ -124,6 +124,9 @@
                         <div class="sp-form-title">{{ __('messages.ventepages.sp_form_title') }}</div>
                         <div class="sp-form-sub">{{ __('messages.ventepages.sp_form_sub') }}</div>
 
+                        @error('throttle')
+                            <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:.85rem 1rem;border-radius:.75rem;font-weight:600;margin-bottom:1rem;">{{ $message }}</div>
+                        @enderror
                         <form id="sp-form" action="{{ route('vente.pro.store') }}" method="POST">
                             @csrf
                             <input type="hidden" name="jeveux" value="vendre en tant que professionnel">

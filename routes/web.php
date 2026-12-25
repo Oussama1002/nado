@@ -111,7 +111,7 @@ Route::get('/client/register', [RegisterController::class, 'showRegistrationForm
 Route::post('/client/register', [RegisterController::class, 'register'])
      ->middleware('guest:client')
      ->name('client.register.submit');
-Route::post('/client/register/phone', [RegisterController::class, 'registerWithPhone'])->name('client.register.phone');
+Route::post('/client/register/phone', [RegisterController::class, 'registerWithPhone'])->middleware('throttle:auth-forms')->name('client.register.phone');
 
 // Email verification — same model as password reset: signed link emailed to the client.
 Route::get('/client/verify/pending', [RegisterController::class, 'showVerifyPending'])
@@ -125,9 +125,9 @@ Route::post('/client/verify/resend', [RegisterController::class, 'resendVerifica
 
 // Client password reset
 Route::get('/client/forgot-password', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'showLinkRequestForm'])->name('client.password.request');
-Route::post('/client/forgot-password', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'sendResetLinkEmail'])->name('client.password.email');
+Route::post('/client/forgot-password', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'sendResetLinkEmail'])->middleware('throttle:auth-forms')->name('client.password.email');
 Route::get('/client/reset-password/{token}', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'showResetForm'])->name('client.password.reset');
-Route::post('/client/reset-password', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'reset'])->name('client.password.update');
+Route::post('/client/reset-password', [\App\Http\Controllers\Client\Auth\ClientPasswordResetController::class, 'reset'])->middleware('throttle:auth-forms')->name('client.password.update');
 
 // WhatsApp OTP verification
 Route::get('/client/verify-whatsapp', [\App\Http\Controllers\Client\Auth\VerifyWhatsAppController::class, 'show'])->name('client.verify.whatsapp');
@@ -285,7 +285,7 @@ Route::get('/vente', [VenteController::class, 'index'])->name('vente.index');
 Route::get('/vente/formulaire', [VenteController::class, 'form'])->name('vente.form');
 Route::get('/vente/particulier', [VenteController::class, 'particulier'])->name('vente.particulier');
 Route::get('/vente/pro', [VenteController::class, 'pro'])->name('vente.pro');
-Route::post('/vente/pro/store', [VenteController::class, 'storePro'])->name('vente.pro.store');
+Route::post('/vente/pro/store', [VenteController::class, 'storePro'])->middleware('throttle:public-forms')->name('vente.pro.store');
 Route::get('/get-models', [App\Http\Controllers\VenteController::class, 'getModels'])->name('get.models');
 Route::post('/vente/store', [VenteController::class, 'store'])->name('vente.store')->middleware('auth:client');
 

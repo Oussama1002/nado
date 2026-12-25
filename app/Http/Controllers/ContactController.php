@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
 {
+    public function __construct()
+    {
+        // Anti-spam du formulaire public (cf. RouteServiceProvider « public-forms »).
+        $this->middleware('throttle:public-forms')->only('store');
+    }
     /**
      * Display a listing of the resource.
      */

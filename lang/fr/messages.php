@@ -1931,4 +1931,7 @@ return [
         ],
     ],
 
+    // Rate limit des formulaires publics (RouteServiceProvider : public-forms / auth-forms)
+    'too_many_requests' => 'Trop de demandes envoyées. Merci de réessayer dans :minutes min.',
+
 ];

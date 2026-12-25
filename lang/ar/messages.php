@@ -1925,4 +1925,7 @@ return [
         ],
     ],
 
+    // Rate limit des formulaires publics (RouteServiceProvider : public-forms / auth-forms)
+    'too_many_requests' => 'تم إرسال عدد كبير جدًا من الطلبات. يرجى إعادة المحاولة بعد :minutes دقيقة.',
+
 ];

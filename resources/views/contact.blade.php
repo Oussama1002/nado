@@ -115,6 +115,9 @@
                 @if (session('success'))
                     <div class="cx-alert">{{ session('success') }}</div>
                 @endif
+                @error('throttle')
+                    <div class="cx-alert" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">{{ $message }}</div>
+                @enderror
 
                 <form method="post" class="cx-form" action="{{ route('contactez-nous.store') }}">
                     @csrf
