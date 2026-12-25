@@ -33,7 +33,7 @@ class PublicationController extends Controller
             $path = $request->file('image')->store('publications', 'public');
             // Check if file really exists
             if (!\Storage::disk('public')->exists($path)) {
-                dd("File not found at path: $path");
+                return back()->withInput()->withErrors(['image' => "L'image n'a pas pu être enregistrée. Veuillez réessayer."]);
             }
             $data['image'] = $path;
         }

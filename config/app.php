@@ -42,7 +42,9 @@ return [
     |
     */
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    // Never show debug pages (stack traces, env values) in production, even
+    // if APP_DEBUG=true is left in .env. Use APP_ENV=local to debug.
+    'debug' => (bool) env('APP_DEBUG', false) && env('APP_ENV', 'production') !== 'production',
 
     /*
     |--------------------------------------------------------------------------
