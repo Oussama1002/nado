@@ -33,6 +33,7 @@ Admin area under `auth:admin` + `role:admin` (Spatie). Two client/admin auth gua
 - **Migrations**: the local DB was imported from a SQL dump, so the `migrations` table is **out of sync** — a blanket `php artisan migrate` fails ("table already exists"). Run NEW migrations individually: `php artisan migrate --path=database/migrations/<file>.php --force`.
 - **`php artisan route:list` works** (it used to crash on unimported/missing controllers). Keep every controller in routes imported or fully-qualified, and never point a route at a class/method that doesn't exist.
 - **Lint before committing**: `php -l path/to/file.php`.
+- **Smoke test (read-only)**: `php artisan nado:smoke --client=<id> --admin=<id>` GETs every page as guest / client / admin in-process and lists 4xx/5xx with the exception + file:line. Each request runs in a rolled-back DB transaction with mail/notifications/HTTP faked. Use an admin with the full `admin` role (members get 403 on unmapped modules). Add samples for new parameterized routes in `SmokeTestRoutes::urlsFor()`.
 
 ### Production (cPanel / LiteSpeed, user `autoench`, server `eude19`)
 - Deploy = **`git pull`** in `/home2/autoench/nado` (remote = github.com/Oussama1002/nado, branch `main`). **Prod `.env` already has correct DB creds — never change them.**

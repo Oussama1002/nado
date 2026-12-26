@@ -444,8 +444,11 @@ Route::post('/admin/annonces/toggle-homepage', [App\Http\Controllers\Admin\Annon
 Route::get('/achat/models-by-brand/{brandId}', [BuyController::class, 'getModelsByBrand'])
     ->name('achat.models.by.brand');
 
-// then the resource route
-Route::resource('/achat', BuyController::class);
+// then the resource route — only what BuyController implements: index (listing)
+// and store (offer form). show/edit/... were empty or had the wrong signature
+// (GET /achat/{id} was a 500); /achat/{id} now 301s to the detail page.
+Route::resource('/achat', BuyController::class)->only(['index', 'store']);
+Route::get('/achat/{id}', fn ($id) => redirect()->route('annonces.show', $id, 301))->whereNumber('id');
 
 // 🟢 Admin Protected Routes
 // module.access : un « member » ne voit que les modules qui lui sont accordés
