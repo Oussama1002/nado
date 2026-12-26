@@ -86,16 +86,20 @@
         <span class="arg-step-pill" data-pill="3">{!! __('argus.estimation.steps.s3') !!}</span>
     </div>
 
-    <script id="argI18n" type="application/json">@json([
-        'loading'      => __('argus.estimation.js.loading'),
-        'cant_load'    => __('argus.estimation.js.cant_load'),
-        'select_ph'    => __('argus.estimation.js.select_ph'),
-        'model_locked' => __('argus.estimation.js.model_locked'),
-        'error_prefix' => __('argus.estimation.js.error_prefix'),
-        'band'         => __('argus.estimation.result.band', ['min' => '__MIN__', 'max' => '__MAX__']),
-        'meta'         => __('argus.estimation.result.meta',  ['level' => '__LEVEL__', 'count' => '__COUNT__']),
-        'final_price'  => __('argus.estimation.result.final_price'),
-    ])</script>
+    {{-- Array built first: a multi-line json directive with nested calls breaks the Blade compiler (500). --}}
+    @php
+        $argI18n = [
+            'loading'      => __('argus.estimation.js.loading'),
+            'cant_load'    => __('argus.estimation.js.cant_load'),
+            'select_ph'    => __('argus.estimation.js.select_ph'),
+            'model_locked' => __('argus.estimation.js.model_locked'),
+            'error_prefix' => __('argus.estimation.js.error_prefix'),
+            'band'         => __('argus.estimation.result.band', ['min' => '__MIN__', 'max' => '__MAX__']),
+            'meta'         => __('argus.estimation.result.meta',  ['level' => '__LEVEL__', 'count' => '__COUNT__']),
+            'final_price'  => __('argus.estimation.result.final_price'),
+        ];
+    @endphp
+    <script id="argI18n" type="application/json">@json($argI18n)</script>
     <form id="argForm" class="arg-card" data-endpoint="{{ route('argus.estimation.compute') }}">
         @csrf
 

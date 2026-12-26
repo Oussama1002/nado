@@ -59,14 +59,23 @@ class OffreController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function updatesc(Request $request, Offre $offre)
+    public function updatesc(Request $request)
     {
-        // dd($offre);
-        if ($request->ajax()) {
-            // $offre->find($request->pk)->update([$request->name => $request->value]);
-            Offre::whereId($request->pk)->update([$request->name => $request->value]);
-        }
-        // Offre::whereId($id)->update($ads);
+        // Inline edits from admin/offres: status (select) and comment (text) only.
+        // Was: any column named by the request.
+        $data = $request->validate([
+            'pk'    => 'required|integer|exists:offres,id',
+            'name'  => 'required|in:status,comment',
+        ]);
+        $value = $request->validate([
+            'value' => $data['name'] === 'status'
+                ? 'required|in:interesse,qualifie,supprime,se rappeler'
+                : 'nullable|string|max:1000',
+        ])['value'] ?? null;
+
+        Offre::whereKey($data['pk'])->update([$data['name'] => $value]);
+
+        return response()->json(['success' => true]);
     }
 
     /**

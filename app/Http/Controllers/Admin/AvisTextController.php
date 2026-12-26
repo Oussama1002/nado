@@ -45,7 +45,7 @@ class AvisTextController extends Controller
         Avistext::create($avistext);
         Cache::forget('avistext');
 
-        return to_route('avistext.index')->with('success', 'Success store avis text');
+        return to_route('admin.avistext.index')->with('success', 'Success store avis text');
     }
 
     /**
@@ -83,7 +83,7 @@ class AvisTextController extends Controller
         $avistext->update($n);
         Cache::forget('avistext');
 
-        return to_route('avistext.index')->with('success', 'success update Avis text');
+        return to_route('admin.avistext.index')->with('success', 'success update Avis text');
     }
 
     /**
@@ -93,7 +93,7 @@ class AvisTextController extends Controller
     {
         $avistext->delete();
 
-        return to_route('avistext.index')->with('success', 'Avis text deleted successfully');
+        return to_route('admin.avistext.index')->with('success', 'Avis text deleted successfully');
     }
 
     public function resizeImage($photo, $title)

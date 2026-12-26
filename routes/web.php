@@ -548,6 +548,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'module.access
     Route::resource('avis-vd', AvisVdController::class); // legacy slug
     // Backwards-compatible routes used by views (admin.avisvideos.*)
     Route::resource('avisvideos', AvisVdController::class)->names('avisvideos');
+    // Inline status edit (x-editable) on admin/offres; the view calls this route, it was never registered (page 500).
+    Route::post('offres/updatesc', [OffreController::class, 'updatesc'])->name('offres.updatesc');
     Route::resource('offres', OffreController::class); // <-- this line
     Route::get('admin/autoenchere/{id}', [AutoEnchereController::class, 'show'])->name('admin.autoenchere.show');
     Route::get('publications/', [PublicationController::class, 'index'])->name('publications.index');

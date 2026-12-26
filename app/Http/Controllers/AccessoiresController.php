@@ -10,7 +10,8 @@ class AccessoiresController extends Controller
 {
     public function index()
     {
-        $accessoires = Accessoire::latest()->get();
+        // Public route: visitors only see active accessories.
+        $accessoires = Accessoire::where('status', true)->latest()->get();
         return view('admin.accessoires.index', compact('accessoires'));
     }
 

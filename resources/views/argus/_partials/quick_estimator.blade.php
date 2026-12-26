@@ -11,12 +11,16 @@
         {!! __('argus.partials.quick.sub', ['vehicle' => '<strong>'.e($brand['name']).' '.e($model['name']).'</strong>']) !!}
     </p>
 
-    <script id="argQeI18n" type="application/json">@json([
-        'btn'        => __('argus.partials.quick.btn'),
-        'btn_wait'   => __('argus.partials.quick.btn_wait'),
-        'conf_line'  => __('argus.partials.quick.conf_line', ['level' => '__LEVEL__', 'count' => '__COUNT__']),
-        'err_prefix' => __('argus.partials.quick.err_prefix'),
-    ])</script>
+    {{-- Array built first: a multi-line json directive with nested calls breaks the Blade compiler. --}}
+    @php
+        $argQeI18n = [
+            'btn'        => __('argus.partials.quick.btn'),
+            'btn_wait'   => __('argus.partials.quick.btn_wait'),
+            'conf_line'  => __('argus.partials.quick.conf_line', ['level' => '__LEVEL__', 'count' => '__COUNT__']),
+            'err_prefix' => __('argus.partials.quick.err_prefix'),
+        ];
+    @endphp
+    <script id="argQeI18n" type="application/json">@json($argQeI18n)</script>
 
     <form id="argQeForm" class="arg-qe-form" data-endpoint="{{ route('argus.quick') }}"
           data-brand="{{ $brand['slug'] }}" data-model="{{ $model['slug'] }}">

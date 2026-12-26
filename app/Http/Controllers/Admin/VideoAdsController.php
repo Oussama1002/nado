@@ -42,7 +42,7 @@ class VideoAdsController extends Controller
         Videosads::create($videoads);
         Cache::forget('vdAds');
 
-        return to_route('videoads.index')->with('success', 'Success store video ads');
+        return to_route('admin.videoads.index')->with('success', 'Success store video ads');
     }
 
     /**
@@ -77,7 +77,7 @@ class VideoAdsController extends Controller
         Videosads::whereId($vd)->update($n);
         Cache::forget('vdAds');
 
-        return to_route('videoads.index')->with('success', 'success update video ads');
+        return to_route('admin.videoads.index')->with('success', 'success update video ads');
     }
 
     /**
@@ -87,6 +87,6 @@ class VideoAdsController extends Controller
     {
         Videosads::where('id', $vd)->delete();
 
-        return to_route('videoads.index')->with('success', 'Video ads deleted successfully');
+        return to_route('admin.videoads.index')->with('success', 'Video ads deleted successfully');
     }
 }

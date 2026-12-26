@@ -37,7 +37,7 @@ class AvisVdController extends Controller
         Avisvideos::create($avisvideos);
         Cache::forget('avisvideos');
 
-        return to_route('avisvideos.index')->with('success', 'Success store avis videos');
+        return to_route('admin.avisvideos.index')->with('success', 'Success store avis videos');
     }
 
     /**
@@ -72,7 +72,7 @@ class AvisVdController extends Controller
         Avisvideos::whereId($vd)->update($n);
         Cache::forget('avisvideos');
 
-        return to_route('avisvideos.index')->with('success', 'success update avis videos');
+        return to_route('admin.avisvideos.index')->with('success', 'success update avis videos');
     }
 
     /**
@@ -82,6 +82,6 @@ class AvisVdController extends Controller
     {
         Avisvideos::where('id', $vd)->delete();
 
-        return to_route('avisvideos.index')->with('success', 'avis videos deleted successfully');
+        return to_route('admin.avisvideos.index')->with('success', 'avis videos deleted successfully');
     }
 }
