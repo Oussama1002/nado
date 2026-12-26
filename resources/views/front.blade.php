@@ -5263,14 +5263,21 @@
                     fb.textContent = '';
                     fb.className = 'expert-modal__feedback';
 
-                    fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': form.querySelector('input[name=_token]').value
-                        },
-                        body: new FormData(form)
+                    // The homepage is page-cached, so the token baked into the form can
+                    // belong to another visitor: fetch a fresh one first (avoids 419).
+                    fetch('/csrf-token', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        form.querySelector('input[name=_token]').value = d.token;
+                        return fetch(form.action, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': d.token
+                            },
+                            body: new FormData(form)
+                        });
                     })
                     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
                     .then(function (res) {

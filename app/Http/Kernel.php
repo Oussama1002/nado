@@ -40,6 +40,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\InjectRadioMiniPlayer::class,
             \App\Http\Middleware\InjectPopupAutoEnchere::class,
             \App\Http\Middleware\InjectPopupDemandes::class,
+            \App\Http\Middleware\PageCacheVary::class,
         ],
 
         'api' => [

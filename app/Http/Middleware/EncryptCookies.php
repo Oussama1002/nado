@@ -12,6 +12,7 @@ class EncryptCookies extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Page-cache variant marker read by LiteSpeed (must stay plain text).
+        \App\Http\Middleware\PageCacheVary::COOKIE,
     ];
 }
