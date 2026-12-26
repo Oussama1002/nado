@@ -7,7 +7,7 @@ making changes. Keep it updated when you learn something non-obvious.
 
 ## 1. What this is
 
-**NADO** (domain: **https://autoenchere.ma**) is a Moroccan car marketplace built
+**NADO** (live site: **https://nado.ma**; older notes say autoenchere.ma) is a Moroccan car marketplace built
 with **Laravel 10 / PHP 8.1 / MySQL**. Bilingual **French + Arabic (RTL)**.
 
 Main areas (public):
@@ -42,8 +42,8 @@ Admin area under `auth:admin` + `role:admin` (Spatie). Two client/admin auth gua
   - New migration: `php artisan migrate --path=database/migrations/<file>.php --force`
   - Seeder: `php artisan db:seed --class=<Seeder> --force`
   - `php artisan config:clear` / `view:clear` (views ARE cached in prod — clear after Blade changes).
-- **LiteSpeed page cache**: the **homepage is page-cached**. After changing it (or toggling a flag that affects it), **purge the LiteSpeed cache** (cPanel → LiteSpeed Cache → Purge). Non-cached pages (financement, detail, etc.) update immediately.
-  - `App\Http\Middleware\PageCacheVary` (web group) keeps the cache safe: every browser gets a plain `nado_pc` cookie (`fr`/`ar`/`auth`), the homepage sends `X-LiteSpeed-Vary: cookie=nado_pc`, and `X-LiteSpeed-Cache-Control: no-cache` when a client is logged in, the cookie isn't synced yet, or there are flash messages. Never put per-user content on the homepage outside those cases.
+- **LiteSpeed page cache**: older notes say the homepage is page-cached, but a check of the live site (https://nado.ma, Dec 2026) showed **no LiteSpeed caching**: no `X-LiteSpeed-Cache` header, fresh session cookie and CSRF token on every request. If caching gets turned on (cPanel → LiteSpeed Cache), purge after homepage changes; admin annonce actions already send `X-LiteSpeed-Purge: *`.
+  - `App\Http\Middleware\PageCacheVary` (web group) keeps the cache safe if it's on (it never turns caching on itself): every browser gets a plain `nado_pc` cookie (`fr`/`ar`/`auth`), the homepage sends `X-LiteSpeed-Vary: cookie=nado_pc`, and `X-LiteSpeed-Cache-Control: no-cache` when a client is logged in, the cookie isn't synced yet, or there are flash messages. Never put per-user content on the homepage outside those cases.
   - Guest forms on a cached page carry a stale CSRF token: fetch `/csrf-token` before submitting (the expert form does this).
 - **Mail**: Gmail SMTP as `oussamaelhadi11@gmail.com`, `QUEUE_CONNECTION=sync`. Notices go to `contact@nado.ma`.
 - **www vs non-www**: `APP_URL=https://www.autoenchere.ma` but users browse `autoenchere.ma` too. Treat both as the same host (see redirect/CSRF gotchas below).
